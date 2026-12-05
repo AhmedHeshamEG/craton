@@ -79,6 +79,17 @@ td .m { color: var(--muted); font-size: 12px; }
 .clip figcaption i { font-style: normal; color: var(--accent); margin-right: 6px; font-weight: 600; }
 footer { color: var(--muted); font-size: 13px; display: grid; gap: 6px; border-top: 1px solid var(--faint); padding-top: 20px; }
 .err { color: var(--muted); font-size: 14px; }
+.map3d { position: relative; border: 1px solid var(--faint); border-radius: 14px; overflow: hidden; background: var(--panel); aspect-ratio: 16 / 9; min-height: 300px; }
+.map3d canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.map3d .bar { position: absolute; left: 14px; right: 14px; bottom: 12px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--muted); pointer-events: none; }
+.map3d .bar > * { pointer-events: auto; }
+.map3d button { font: inherit; font-size: 13px; color: var(--ink); background: var(--ground); border: 1px solid var(--faint); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+.map3d button:hover { border-color: var(--accent); }
+.map3d .day { font-variant-numeric: tabular-nums; color: var(--ink); }
+.steps { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 28px; counter-reset: st; }
+.steps li { counter-increment: st; display: grid; gap: 6px; align-content: start; font-size: 14px; color: var(--muted); }
+.steps li::before { content: counter(st); font-size: 2rem; font-weight: 600; color: var(--accent); line-height: 1; }
+.steps b { color: var(--ink); font-weight: 600; font-size: 15px; }
 </style>
 </head>
 <body>
@@ -86,7 +97,7 @@ footer { color: var(--muted); font-size: 13px; display: grid; gap: 6px; border-t
   <header>
     <div class="brand"><img class="mark" src="brand/logo.svg" alt=""><b>Craton</b><a href="https://github.com/AhmedHeshamEG/craton">GitHub</a><a href="https://github.com/AhmedHeshamEG/craton/blob/main/SCOREBOARD.md">Scoreboard</a><a href="https://github.com/AhmedHeshamEG/craton/blob/main/ROADMAP.md">Roadmap</a><a href="https://github.com/AhmedHeshamEG/craton/blob/main/LOGBOOK.md">Logbook</a><a href="craton2/">Craton 2 · beta</a></div>
     <h1>One model for the solid Earth, scored against <em>ETAS</em></h1>
-    <p class="lede">ETAS is the 35-year-old statistical model that earthquake forecasting still measures itself against. Craton is ahead of it on <b id="tally">—</b> forecasting tests, including someone else's exam. On regions it never saw, an ETAS that knows networks go blind after big shocks gets almost as far.</p>
+    <p class="lede">ETAS is the 35-year-old statistical model that earthquake forecasting still measures itself against. Craton is ahead of it on <b id="tally">—</b> forecasting tests, including two exams set by someone else: on CSEP's California next-day exam it beat or tied every published model. On regions it never saw, an ETAS that knows networks go blind after big shocks gets almost as far.</p>
   </header>
 
   <div class="tiles">
@@ -95,6 +106,22 @@ footer { color: var(--muted); font-size: 13px; display: grid; gap: 6px; border-t
     <div class="tile"><div class="k">Apennines 2016-17 · daily forecasts</div><div class="v" id="t-02">—</div><div class="s">bits per M3+ quake above ETAS (<b id="t-02-p">—</b> more probability)</div></div>
     <div class="tile"><div class="k">L'Aquila 2009 · a whole era held out</div><div class="v" id="t-03">—</div><div class="s">bits per M3+ quake above ETAS (<b id="t-03-p">—</b> more probability)</div></div>
   </div>
+
+  <section id="map">
+    <h2>Central Italy, as the Field reads it</h2>
+    <p class="note">1,050 squares of 0.1° over 41–44°N, 11.5–15°E. Column height: the M2.5+ quakes each square had from 1985 to 2008, the past the model learns from. Dots: real quakes (INGV). Drag to turn, scroll to zoom.</p>
+    <div class="map3d" id="map3d"><div class="bar"><button id="replay" type="button">Replay L'Aquila 2009</button><span>day <span class="day" id="day">1985 to 2026</span></span></div></div>
+  </section>
+
+  <section id="inside">
+    <h2>What is inside the black box</h2>
+    <ol class="steps">
+      <li><b>Squares are tokens.</b><span>Each midnight, every square becomes one token: nine counters of its own past quakes, from the last hour to the last twelve years. A language model reads words; the Field reads squares.</span></li>
+      <li><b>Attention.</b><span>Every square looks at every other square and learns which ones matter for its tomorrow, the way a word's meaning depends on the words around it.</span></li>
+      <li><b>ETAS is the floor.</b><span>ETAS (Ogata, 1988) forecasts tomorrow's rate in each square. The Field multiplies it by a learned factor between ¼ and 4. With nothing to add, the factor is 1 and the forecast is ETAS.</span></li>
+      <li><b>The score is a bet.</b><span>Log-likelihood of the quakes that really happened, per quake, against ETAS, in bits. Probability gain = 2<sup>bits</sup>: +1 bit puts twice ETAS's probability on the real quakes.</span></li>
+    </ol>
+  </section>
 
   <section id="how">
     <h2>How the Field works, in five clips</h2>
@@ -110,9 +137,19 @@ footer { color: var(--muted); font-size: 13px; display: grid; gap: 6px; border-t
 
   <section id="tests">
     <h2>Every forecasting test, measured from ETAS</h2>
-    <p class="note">ETAS is the line at zero; right of it is better. One bit means twice the probability on the quakes that really happened. Mean of 3 seeds. Poisson, the flat long-run rate, is left off the chart; hover a row for it.</p>
+    <p class="note">ETAS is the line at zero; right of it is better. One bit means twice the probability on the quakes that really happened; the × after each score is that probability gain. Mean of 3 seeds. Poisson, the flat long-run rate, is left off the chart; hover a row for it.</p>
     <div class="legend"><span><i class="dot c"></i>Craton</span><span><i class="dot i"></i>ETAS-incomplete</span><span><i class="dot a"></i>ETAS, stretched zones</span></div>
     <div class="chart" id="ch-tests"></div>
+  </section>
+
+  <section id="csep">
+    <h2>Someone else's exam: CSEP California</h2>
+    <p class="note">From 2007 to 2018, teams sent CSEP a forecast for every next day in California, live. Serafini et al. (2025) archived them, so the Field can sit the same days: M3.95+, 0–30 km, three 3 × 3.5° boxes, 0.1° cells. Bars are probability gain per quake over our ETAS (fitted on 1987–2006); whiskers are 95% intervals from 30-day blocks. The Field read California only before 2007. A replay on the archive, not a live entry.</p>
+    <div class="two">
+      <div><div class="sub" id="csep-h-long"></div><div class="chart" id="ch-csep-long"></div></div>
+      <div><div class="sub" id="csep-h-late"></div><div class="chart" id="ch-csep-late"></div></div>
+    </div>
+    <p class="note" id="csep-foot"></p>
   </section>
 
   <section id="climb">
@@ -214,7 +251,7 @@ footer { color: var(--muted); font-size: 13px; display: grid; gap: 6px; border-t
     const label = t => t.split(' ')[0] + '  ' + rows.find(r => r.task === t).label;
     const tt = tip(el.closest('section')), rowH = 46, T = 24, B = 28, fs = 13;
     const [svg, W] = svgIn(el, T + tasks.length * rowH + B);
-    const L = Math.min(W * 0.46, widest(svg, tasks.map(label), fs) + 14), R = 62, lo = -0.5, hi = 1.3;
+    const L = Math.min(W * 0.46, widest(svg, tasks.map(label), fs) + 44), R = 112, lo = -0.5, hi = 1.3;
     const x = d3.scaleLinear([lo, hi], [L, W - R]);
     const y = d3.scaleBand(tasks, [T, T + tasks.length * rowH]);
     axis(svg.append('g').attr('transform', `translate(0,${T + tasks.length * rowH})`)
@@ -234,7 +271,7 @@ footer { color: var(--muted); font-size: 13px; display: grid; gap: 6px; border-t
       });
       svg.append('circle').attr('cx', x(cl(c))).attr('cy', yc).attr('r', 7.5).attr('fill', css('--accent'));
       svg.append('text').attr('x', W - R + 12).attr('y', yc).attr('dy', '.35em').attr('font-size', fs).attr('font-weight', 600)
-        .attr('fill', c > 0 ? css('--accent') : css('--muted')).text(sign(c));
+        .attr('fill', c > 0 ? css('--accent') : css('--muted')).text(`${sign(c)} (${Math.pow(2, c).toFixed(2)}×)`);
       svg.append('rect').attr('x', 0).attr('y', y(t)).attr('width', W).attr('height', rowH).attr('fill', 'transparent')
         .on('mousemove', e => tt.show(e, label(t), rs.map(r => `${NAMES[r.method]}: ${sign(r.gain)} bits`)))
         .on('mouseleave', () => tt.hide());
@@ -347,6 +384,30 @@ footer { color: var(--muted); font-size: 13px; display: grid; gap: 6px; border-t
     });
   }
 
+  function drawCsep(el, key) {
+    const w = DATA.csep.windows.find(v => v.key === key), tt = tip(el.closest('section'));
+    const rows = w.rows.slice().sort((a, b) => b.bits - a.bits), rowH = 34, T = 8, B = 28, fs = 13;
+    const [svg, W] = svgIn(el, T + rows.length * rowH + B);
+    const L = Math.min(W * .55, widest(svg, rows.map(r => r.name), fs) + 30), R = 58;
+    const top = d3.max(rows, r => Math.pow(2, r.hi)), x = d3.scaleLinear([0, Math.max(1.6, top)], [L, W - R]);
+    const y = d3.scaleBand(rows.map(r => r.id), [T, T + rows.length * rowH]).padding(.32);
+    axis(svg.append('g').attr('transform', `translate(0,${T + rows.length * rowH})`).call(d3.axisBottom(x).ticks(4).tickFormat(v => v + '×').tickSize(-rows.length * rowH)));
+    svg.append('line').attr('x1', x(1)).attr('x2', x(1)).attr('y1', T).attr('y2', T + rows.length * rowH).attr('stroke', css('--mid')).attr('stroke-width', 1.5);
+    rows.forEach(r => {
+      const g = Math.pow(2, r.bits), me = r.id === 'field_seen', base = r.id === 'etas', yc = y(r.id) + y.bandwidth() / 2;
+      svg.append('text').attr('x', L - 12).attr('y', yc).attr('dy', '.35em').attr('text-anchor', 'end').attr('font-size', fs)
+        .attr('fill', me ? css('--ink') : css('--muted')).attr('font-weight', me ? 600 : 400).text(r.name);
+      svg.append('rect').attr('x', x(0)).attr('y', y(r.id)).attr('height', y.bandwidth()).attr('width', Math.max(2, x(g) - x(0))).attr('rx', 4)
+        .attr('fill', me ? css('--accent') : base ? css('--mid') : css('--faint'));
+      if (!base) svg.append('line').attr('x1', x(Math.pow(2, r.lo))).attr('x2', x(Math.pow(2, r.hi))).attr('y1', yc).attr('y2', yc).attr('stroke', me ? css('--ink') : css('--muted')).attr('stroke-width', 1.5);
+      svg.append('text').attr('x', Math.max(x(g), x(Math.pow(2, r.hi))) + 6).attr('y', yc).attr('dy', '.35em').attr('font-size', 11.5).attr('font-weight', me ? 600 : 400)
+        .attr('fill', me ? css('--accent') : css('--muted')).text(g.toFixed(2) + '×');
+      svg.append('rect').attr('x', 0).attr('y', yc - rowH / 2).attr('width', W).attr('height', rowH).attr('fill', 'transparent')
+        .on('mousemove', e => tt.show(e, r.name, [`${sign(r.bits, 3)} bits per quake over our ETAS`, `${g.toFixed(2)}× the probability`, `95% interval: ${Math.pow(2, r.lo).toFixed(2)}× to ${Math.pow(2, r.hi).toFixed(2)}×`]))
+        .on('mouseleave', () => tt.hide());
+    });
+  }
+
   function fill() {
     const g = (t, m) => DATA.vs_etas.find(r => r.task === t && r.method === m).gain;
     const sb = id => DATA.scoreboard.find(r => r.id === id);
@@ -358,6 +419,9 @@ footer { color: var(--muted); font-size: 13px; display: grid; gap: 6px; border-t
     set('t-02', sign(g('CB-02', 'craton'))); set('t-02-p', pct(Math.pow(2, g('CB-02', 'craton')) - 1));
     set('t-03', sign(g('CB-03', 'craton'))); set('t-03-p', pct(Math.pow(2, g('CB-03', 'craton')) - 1));
     set('updated', DATA.updated.replace('T', ' ').replace('Z', ' UTC'));
+    DATA.csep.windows.forEach(w => { document.getElementById('csep-h-' + w.key).innerHTML = `<b>${w.window[0].slice(0, 4)} to ${w.window[1].slice(0, 4)}</b> · ${w.quakes} quakes`; });
+    const sd = d3.min(DATA.csep.windows, w => w.seeds);
+    set('csep-foot', (sd >= 3 ? 'The Field: mean of 3 seeds. ' : 'The Field: seed 0 so far; seeds 1 and 2 are running. ') + 'First in both windows, and honest about how much: in 2012 to 2018 the Field and ETAS-HW sit inside each other’s intervals, a tie at the top; in 2007 to 2013 the Field’s interval still reaches below ETAS. The Field trained without California is level with ETAS at best there, and stays on the page.');
     const tb = document.getElementById('tb'), f = v => Math.abs(v) >= 10 ? v.toFixed(2) : v.toFixed(3);
     tb.replaceChildren();
     DATA.scoreboard.forEach(r => {
@@ -376,6 +440,7 @@ footer { color: var(--muted); font-size: 13px; display: grid; gap: 6px; border-t
   function draw() {
     if (!DATA) return;
     [['ch-tests', drawTests], ['ch-c2', el => drawClimb(el, 'CB-02')], ['ch-c3', el => drawClimb(el, 'CB-03')], ['ch-seq', drawSeq], ['ch-unseen', drawUnseen],
+     ['ch-csep-long', el => drawCsep(el, 'long')], ['ch-csep-late', el => drawCsep(el, 'late')],
      ['ch-b2', el => drawBuilding(el, 'CB-02')], ['ch-b3', el => drawBuilding(el, 'CB-03')]].forEach(([id, fn]) => {
       const el = document.getElementById(id); el.replaceChildren(); fn(el);
     });
@@ -392,5 +457,7 @@ footer { color: var(--muted); font-size: 13px; display: grid; gap: 6px; border-t
   matchMedia('(prefers-color-scheme: light)').addEventListener('change', draw);
 })();
 </script>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+<script type="module" src="3d/map.js"></script>
 </body>
 </html>
