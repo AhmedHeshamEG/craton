@@ -1,0 +1,14 @@
+{
+ "abstained": false,
+ "craton_day_log_score": -0.050853721896334435,
+ "craton_expected": 0.05893787922,
+ "craton_ll": -0.05893787922,
+ "day": "2026-12-01",
+ "etas_expected": 0.10659928364,
+ "etas_ll": -0.10659928364,
+ "gain_bits": 0.06876087179853732,
+ "graded": "2026-12-05T03:47:01Z",
+ "largest": null,
+ "quakes": 0.0,
+ "sha256": "9e02a73a1a2ae357ac90c40360e2cb2f4baa4d338464d87aa3e09b707a1cd58a"
+}
