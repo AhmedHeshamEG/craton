@@ -8,21 +8,21 @@
     "2013-02-01"
    ],
    "quakes": 147,
-   "seeds": 1,
+   "seeds": 3,
    "rows": [
     {
      "id": "field_seen",
      "name": "Craton (the Field)",
-     "bits": 0.1057,
-     "lo": -0.0779,
-     "hi": 0.2544
+     "bits": 0.1215,
+     "lo": -0.0495,
+     "hi": 0.2547
     },
     {
      "id": "field_unseen",
      "name": "Craton without California",
-     "bits": -0.2301,
-     "lo": -0.4692,
-     "hi": -0.0088
+     "bits": -0.1749,
+     "lo": -0.4091,
+     "hi": 0.0421
     },
     {
      "id": "etas",
@@ -54,21 +54,21 @@
     "2018-07-01"
    ],
    "quakes": 63,
-   "seeds": 1,
+   "seeds": 3,
    "rows": [
     {
      "id": "field_seen",
      "name": "Craton (the Field)",
-     "bits": 0.5267,
-     "lo": 0.3623,
-     "hi": 0.6836
+     "bits": 0.511,
+     "lo": 0.3587,
+     "hi": 0.6535
     },
     {
      "id": "field_unseen",
      "name": "Craton without California",
-     "bits": -0.1732,
-     "lo": -0.2984,
-     "hi": -0.0626
+     "bits": -0.0357,
+     "lo": -0.1763,
+     "hi": 0.0903
     },
     {
      "id": "etas",

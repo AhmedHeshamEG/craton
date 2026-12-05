@@ -379,18 +379,18 @@ was fitted on 1987 to 2006, and every forecast reads only quakes before its day.
 
 | | 2007 to 2013 (147 quakes) | 2012 to 2018 (63 quakes) |
 |---|---|---|
-| **Craton (the Field)** | **1.08×** (0.95 to 1.19) | **1.44×** (1.29 to 1.61) |
+| **Craton (the Field), mean of 3 seeds** | **1.09×** (0.97 to 1.19) | **1.43×** (1.28 to 1.57) |
 | ETAS-HW (Helmstetter, Werner) | | 1.41× |
 | K3 | | 1.02× |
 | ETAS (ours) | 1.00× | 1.00× |
-| Craton without California | 0.85× | 0.89× |
+| Craton without California | 0.89× | 0.98× |
 | STEP (Gerstenberger) | 0.34× | |
 | ETAS (Zhuang, CSEP) | 0.22× | 0.41× |
 | KJSS one-day (Kagan, Jackson) | | 0.08× |
 
 First in both windows, which is honest to call *beat or tied every published model*: in 2012 to 2018 the Field
 and ETAS-HW sit inside each other's intervals, and in 2007 to 2013 the Field's interval still reaches below ETAS.
-It is a replay on the archive, not a live entry. The Field trained without California is below ETAS there. CSEP's
+It is a replay on the archive, not a live entry. The Field trained without California is level with ETAS at best there. CSEP's
 own ETAS is far below ours on the same days, mostly after El Mayor-Cucapah 2010; ETAS-HW, run through the
 same pipeline, beats ours, so the gap is that model and not the setup. The numbers are in
 [`results/csep/crossexam.json`](results/csep/crossexam.json) and on the [project page](https://ahmedheshameg.github.io/craton/#csep).

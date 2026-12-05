@@ -421,7 +421,7 @@ footer { color: var(--muted); font-size: 13px; display: grid; gap: 6px; border-t
     set('updated', DATA.updated.replace('T', ' ').replace('Z', ' UTC'));
     DATA.csep.windows.forEach(w => { document.getElementById('csep-h-' + w.key).innerHTML = `<b>${w.window[0].slice(0, 4)} to ${w.window[1].slice(0, 4)}</b> · ${w.quakes} quakes`; });
     const sd = d3.min(DATA.csep.windows, w => w.seeds);
-    set('csep-foot', (sd >= 3 ? 'The Field: mean of 3 seeds. ' : 'The Field: seed 0 so far; seeds 1 and 2 are running. ') + 'First in both windows, and honest about how much: in 2012 to 2018 the Field and ETAS-HW sit inside each other’s intervals, a tie at the top; in 2007 to 2013 the Field’s interval still reaches below ETAS. The Field trained without California is below ETAS there, and stays on the page.');
+    set('csep-foot', (sd >= 3 ? 'The Field: mean of 3 seeds. ' : 'The Field: seed 0 so far; seeds 1 and 2 are running. ') + 'First in both windows, and honest about how much: in 2012 to 2018 the Field and ETAS-HW sit inside each other’s intervals, a tie at the top; in 2007 to 2013 the Field’s interval still reaches below ETAS. The Field trained without California is level with ETAS at best there, and stays on the page.');
     const tb = document.getElementById('tb'), f = v => Math.abs(v) >= 10 ? v.toFixed(2) : v.toFixed(3);
     tb.replaceChildren();
     DATA.scoreboard.forEach(r => {
