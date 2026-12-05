@@ -231,6 +231,7 @@ def main() -> None:
         "unseen": unseen(entries, base),
         "building": building(entries, base),
         "scoreboard": scoreboard(entries, base),
+        "csep": json.loads((ROOT / "results" / "csep" / "crossexam.json").read_text("utf-8")),
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", "utf-8")

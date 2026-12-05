@@ -1,0 +1,111 @@
+{
+ "source": "scripts/crossexam.py (phase/laws), CSEP archive: Serafini et al. 2025",
+ "windows": [
+  {
+   "key": "long",
+   "window": [
+    "2007-08-01",
+    "2013-02-01"
+   ],
+   "quakes": 147,
+   "seeds": 1,
+   "rows": [
+    {
+     "id": "field_seen",
+     "name": "Craton (the Field)",
+     "bits": 0.1057,
+     "lo": -0.0779,
+     "hi": 0.2544
+    },
+    {
+     "id": "field_unseen",
+     "name": "Craton without California",
+     "bits": -0.2301,
+     "lo": -0.4692,
+     "hi": -0.0088
+    },
+    {
+     "id": "etas",
+     "name": "ETAS (ours)",
+     "bits": 0.0,
+     "lo": 0.0,
+     "hi": 0.0
+    },
+    {
+     "id": "csep:STEP",
+     "name": "STEP (Gerstenberger)",
+     "bits": -1.5463,
+     "lo": -2.9979,
+     "hi": -0.5081
+    },
+    {
+     "id": "csep:ETAS",
+     "name": "ETAS (Zhuang, CSEP)",
+     "bits": -2.1821,
+     "lo": -3.4535,
+     "hi": -1.0318
+    }
+   ]
+  },
+  {
+   "key": "late",
+   "window": [
+    "2012-10-01",
+    "2018-07-01"
+   ],
+   "quakes": 63,
+   "seeds": 1,
+   "rows": [
+    {
+     "id": "field_seen",
+     "name": "Craton (the Field)",
+     "bits": 0.5267,
+     "lo": 0.3623,
+     "hi": 0.6836
+    },
+    {
+     "id": "field_unseen",
+     "name": "Craton without California",
+     "bits": -0.1732,
+     "lo": -0.2984,
+     "hi": -0.0626
+    },
+    {
+     "id": "etas",
+     "name": "ETAS (ours)",
+     "bits": 0.0,
+     "lo": 0.0,
+     "hi": 0.0
+    },
+    {
+     "id": "csep:ETAS-HWMd3",
+     "name": "ETAS-HW (Helmstetter, Werner)",
+     "bits": 0.4937,
+     "lo": 0.0784,
+     "hi": 0.8307
+    },
+    {
+     "id": "csep:K3Md3",
+     "name": "K3",
+     "bits": 0.0329,
+     "lo": -0.6514,
+     "hi": 0.5764
+    },
+    {
+     "id": "csep:ETAS",
+     "name": "ETAS (Zhuang, CSEP)",
+     "bits": -1.2859,
+     "lo": -2.346,
+     "hi": -0.3994
+    },
+    {
+     "id": "csep:KJSSOneDayCalifornia",
+     "name": "KJSS one-day (Kagan, Jackson)",
+     "bits": -3.6108,
+     "lo": -5.7688,
+     "hi": -1.6476
+    }
+   ]
+  }
+ ]
+}
