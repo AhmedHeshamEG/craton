@@ -6,38 +6,41 @@
 <title>Craton · against ETAS</title>
 <link rel="icon" href="brand/logo.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
-<meta name="description" content="Craton, a foundation model for the solid Earth, scored against ETAS on every earthquake forecasting test so far.">
+<meta name="description" content="Craton forecasts tomorrow's earthquakes by starting from ETAS, the standard model, and letting a small transformer correct it square by square. What it does, how it is built, and every test it was scored on.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
 <style>
-/* One look with the README figures: near-black ground, magma orange for Craton, greys for the rest. */
+/* One look with the README figures: near-black ground, magma orange for Craton, greys for the rest, blue for "lowered". */
 :root {
   --ground: #0b0b0d; --panel: #141417; --ink: #f5f5f7; --muted: #86868b; --faint: #2c2c31; --mid: #8e8e93;
-  --accent: #ff6b35; --ok: #30d158; --bad: #ff453a;
+  --accent: #ff6b35; --down: #4d9bff; --ok: #30d158; --bad: #ff453a;
   --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: light) {
   :root { --ground: #f5f5f7; --panel: #ffffff; --ink: #1d1d1f; --muted: #6e6e73; --faint: #d2d2d7; --mid: #636366;
-          --accent: #e8551f; --ok: #1f8f3a; --bad: #d70015; color-scheme: light; }
+          --accent: #e8551f; --down: #1f6fe0; --ok: #1f8f3a; --bad: #d70015; color-scheme: light; }
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--ground); color: var(--ink); font: 15px/1.55 var(--sans); }
 .wrap { max-width: 68rem; margin-inline: auto; padding-block: 48px 64px;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  display: grid; gap: 56px; }
+  display: grid; gap: 72px; }
 a { color: inherit; text-decoration-color: var(--faint); text-underline-offset: 3px; }
 a:hover { text-decoration-color: var(--accent); }
-a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 header { display: grid; gap: 14px; }
 .brand { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); display: flex; gap: 18px; flex-wrap: wrap; }
 .brand .mark { width: 22px; height: 22px; margin-right: -8px; align-self: center; }
 .brand b { color: var(--ink); font-weight: 600; }
 h1 { font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.08; margin: 0; font-weight: 600; letter-spacing: -.02em; text-wrap: balance; }
 h1 em { font-style: normal; color: var(--accent); }
-.lede { margin: 0; color: var(--muted); font-size: 17px; max-width: 62ch; }
+.lede { margin: 0; color: var(--muted); font-size: 17px; max-width: 64ch; }
 .lede b { color: var(--ink); font-weight: 500; }
+.toc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.toc a { font-size: 13px; text-decoration: none; color: var(--muted); border: 1px solid var(--faint); border-radius: 999px; padding: 4px 12px; }
+.toc a:hover { color: var(--ink); border-color: var(--accent); }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1px; background: var(--faint); border: 1px solid var(--faint); border-radius: 14px; overflow: hidden; }
 .tile { background: var(--ground); padding: 22px; display: grid; gap: 6px; align-content: start; }
 .tile .k { font-size: 12px; color: var(--muted); }
@@ -45,9 +48,12 @@ h1 em { font-style: normal; color: var(--accent); }
 .tile .v.hot { color: var(--accent); }
 .tile .s { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .tile .s b { color: var(--ink); font-weight: 500; }
-section { display: grid; gap: 14px; position: relative; min-width: 0; }
-h2 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.01em; text-wrap: balance; }
-.note { margin: 0; color: var(--muted); font-size: 14px; max-width: 70ch; }
+section { display: grid; gap: 14px; position: relative; min-width: 0; scroll-margin-top: 16px; }
+.part { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin: 0 0 -6px; }
+h2 { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -.015em; text-wrap: balance; }
+h3 { margin: 0; font-size: 16px; font-weight: 600; }
+.note { margin: 0; color: var(--muted); font-size: 14px; max-width: 72ch; }
+.note b { color: var(--ink); font-weight: 500; }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 28px; }
 .sub { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
 .sub b { color: var(--ink); font-weight: 500; }
@@ -59,16 +65,22 @@ h2 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.01em; text-
 .dot.c { background: var(--accent); }
 .dot.i { border: 2px solid var(--muted); }
 .dot.a { background: var(--faint); width: 8px; height: 8px; }
+.dash { width: 18px; height: 0; border-top: 2px dashed var(--mid); display: inline-block; }
+.line { width: 18px; height: 0; border-top: 2.5px solid var(--accent); display: inline-block; }
+.bar { width: 10px; height: 12px; background: var(--faint); display: inline-block; }
 .fig { margin: 20px 0 0; } .fig img { width: 100%; height: auto; display: block; border-radius: 12px; }
 .tt { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--faint); border-radius: 8px; padding: 7px 10px; font-size: 12px; line-height: 1.5; max-width: 17rem; z-index: 5; box-shadow: 0 8px 24px rgba(0,0,0,.25); font-variant-numeric: tabular-nums; }
 .tt .h { color: var(--muted); }
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; padding: 8px 10px; border-bottom: 1px solid var(--faint); white-space: nowrap; }
-td { padding: 9px 10px; border-bottom: 1px solid var(--faint); vertical-align: top; }
+td { padding: 11px 10px; border-bottom: 1px solid var(--faint); vertical-align: top; }
 td.n, th.n { text-align: right; white-space: nowrap; }
-td .m { color: var(--muted); font-size: 12px; }
-.pill { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 12px; border: 1px solid currentColor; }
+td .m { color: var(--muted); font-size: 12.5px; margin-top: 2px; max-width: 46ch; }
+td .id { color: var(--muted); font-size: 11px; }
+td.grp { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); font-weight: 600; padding-top: 22px; }
+td b { font-weight: 600; }
+.pill { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 12px; border: 1px solid currentColor; white-space: nowrap; }
 .pill.win { color: var(--ok); } .pill.loss { color: var(--bad); } .pill.tie { color: var(--muted); }
 @media (max-width: 40rem) { .wide { display: none; } }
 .clips { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 28px; }
@@ -79,48 +91,151 @@ td .m { color: var(--muted); font-size: 12px; }
 .clip figcaption i { font-style: normal; color: var(--accent); margin-right: 6px; font-weight: 600; }
 footer { color: var(--muted); font-size: 13px; display: grid; gap: 6px; border-top: 1px solid var(--faint); padding-top: 20px; }
 .err { color: var(--muted); font-size: 14px; }
-.map3d { position: relative; border: 1px solid var(--faint); border-radius: 14px; overflow: hidden; background: var(--panel); aspect-ratio: 16 / 9; min-height: 300px; }
+/* the 3D forecast */
+.map3d { position: relative; border: 1px solid var(--faint); border-radius: 14px; overflow: hidden; background: var(--panel); aspect-ratio: 16 / 9; min-height: 320px; }
 .map3d canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
-.map3d .bar { position: absolute; left: 14px; right: 14px; bottom: 12px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--muted); pointer-events: none; }
-.map3d .bar > * { pointer-events: auto; }
-.map3d button { font: inherit; font-size: 13px; color: var(--ink); background: var(--ground); border: 1px solid var(--faint); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
-.map3d button:hover { border-color: var(--accent); }
-.map3d .day { font-variant-numeric: tabular-nums; color: var(--ink); }
-.steps { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 28px; counter-reset: st; }
-.steps li { counter-increment: st; display: grid; gap: 6px; align-content: start; font-size: 14px; color: var(--muted); }
-.steps li::before { content: counter(st); font-size: 2rem; font-weight: 600; color: var(--accent); line-height: 1; }
-.steps b { color: var(--ink); font-weight: 600; font-size: 15px; }
+.map3d .ctl { position: absolute; left: 14px; right: 14px; top: 12px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--muted); pointer-events: none; }
+.map3d .ctl > * { pointer-events: auto; }
+.map3d .key { position: absolute; left: 12px; bottom: 10px; background: color-mix(in srgb, var(--panel) 82%, transparent); border-radius: 999px; padding: 5px 12px; display: flex; gap: 10px; align-items: center; font-size: 12px; color: var(--muted); pointer-events: none; flex-wrap: wrap; }
+@media (max-width: 40rem) { .map3d .hint { display: none; } .scheme-scroll::after { content: 'swipe sideways for the rest →'; display: block; font-size: 12px; color: var(--muted); padding: 6px 4px 0; } }
+.ramp { width: 120px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--down), var(--faint), var(--accent)); display: inline-block; }
+button.chip { font: inherit; font-size: 13px; color: var(--muted); background: var(--ground); border: 1px solid var(--faint); border-radius: 999px; padding: 5px 13px; cursor: pointer; }
+button.chip:hover { border-color: var(--accent); color: var(--ink); }
+button.chip[aria-pressed="true"] { color: var(--ink); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--ground)); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.eq { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 12px; align-items: center; }
+.eq .op { font-size: 26px; color: var(--muted); font-weight: 300; text-align: center; }
+.eq figure { margin: 0; display: grid; gap: 6px; min-width: 0; }
+.eq figure canvas { border-radius: 8px; border: 1px solid var(--faint); display: block; }
+.eq figcaption { font-size: 13px; color: var(--muted); }
+.eq figcaption b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+@media (max-width: 44rem) { .eq { grid-template-columns: 1fr; } .eq .op { font-size: 20px; } }
+.count { display: flex; flex-wrap: wrap; gap: 28px; font-size: 14px; color: var(--muted); }
+.count b { display: block; font-size: 1.9rem; font-weight: 600; color: var(--ink); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.count .hot b { color: var(--accent); }
+.daylabel { font-size: 14px; color: var(--ink); min-height: 1.5em; }
+/* inside the black box */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr)); gap: 20px; }
+.card { background: var(--panel); border: 1px solid var(--faint); border-radius: 14px; padding: 20px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.card .n { font-size: 12px; color: var(--accent); font-weight: 600; letter-spacing: .06em; }
+.card p { margin: 0; color: var(--muted); font-size: 14px; }
+.card p b { color: var(--ink); font-weight: 500; }
+.card .chart { min-height: 0; }
+/* the scheme */
+.scheme-box { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.scheme-scroll { overflow-x: auto; border: 1px solid var(--faint); border-radius: 14px; background: var(--ground); padding: 10px; }
+.scheme-scroll svg { min-width: 760px; display: block; }
+.scheme-scroll [data-b] { transition: opacity .2s; }
+#scheme-info { background: var(--panel); border: 1px solid var(--faint); border-radius: 14px; padding: 18px 20px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 6px 24px; font-size: 14px; min-height: 9.5rem; align-content: start; }
+#scheme-info > .k, #scheme-info > .shape { grid-column: 1; } #scheme-info > .f { grid-column: 1; } #scheme-info > p { grid-column: 2; grid-row: 1 / span 3; }
+@media (max-width: 44rem) { #scheme-info { grid-template-columns: 1fr; } #scheme-info > p { grid-column: 1; grid-row: auto; } }
+#scheme-info .k { font-weight: 600; } #scheme-info .k b { color: var(--accent); }
+#scheme-info .shape { color: var(--muted); font-size: 13px; }
+#scheme-info .f { font-family: ui-serif, Georgia, "Times New Roman", serif; font-size: 15px; background: var(--ground); border-radius: 8px; padding: 10px 12px; line-height: 1.6; overflow-x: auto; }
+#scheme-info p { margin: 0; color: var(--muted); }
+.formula { font-family: ui-serif, Georgia, "Times New Roman", serif; font-size: 18px; text-align: center; padding: 14px; background: var(--panel); border: 1px solid var(--faint); border-radius: 12px; overflow-x: auto; }
+.formula small { display: block; font-family: var(--sans); font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1px; background: var(--faint); border: 1px solid var(--faint); border-radius: 14px; overflow: hidden; }
+.facts div { background: var(--ground); padding: 16px 18px; font-size: 13px; color: var(--muted); }
+.facts b { display: block; color: var(--ink); font-size: 17px; font-weight: 600; margin-bottom: 2px; font-variant-numeric: tabular-nums; }
+/* reading the scores */
+.ruler { background: var(--panel); border: 1px solid var(--faint); border-radius: 14px; padding: 18px 20px; display: grid; gap: 12px; }
+.ruler .chart { min-height: 0; }
+.glossary { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 10px 28px; font-size: 13.5px; color: var(--muted); margin: 0; }
+.glossary dt { color: var(--ink); font-weight: 600; }
+.glossary dd { margin: 2px 0 0; }
+.losses { margin: 0; padding-left: 18px; color: var(--muted); font-size: 14px; display: grid; gap: 6px; max-width: 78ch; }
+.losses b { color: var(--ink); font-weight: 500; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <div class="brand"><img class="mark" src="brand/logo.svg" alt=""><b>Craton</b><a href="https://github.com/AhmedHeshamEG/craton">GitHub</a><a href="https://github.com/AhmedHeshamEG/craton/blob/main/SCOREBOARD.md">Scoreboard</a><a href="https://github.com/AhmedHeshamEG/craton/blob/main/ROADMAP.md">Roadmap</a><a href="https://github.com/AhmedHeshamEG/craton/blob/main/LOGBOOK.md">Logbook</a><a href="craton2/">Craton 2 · beta</a></div>
-    <h1>One model for the solid Earth, scored against <em>ETAS</em></h1>
-    <p class="lede">ETAS is the 35-year-old statistical model that earthquake forecasting still measures itself against. Craton is ahead of it on <b id="tally">—</b> forecasting tests, including two exams set by someone else: on CSEP's California next-day exam it beat or tied every published model. On regions it never saw, an ETAS that knows networks go blind after big shocks gets almost as far.</p>
+    <h1>Tomorrow's earthquakes, forecast from <em>ETAS</em> and corrected by a transformer</h1>
+    <p class="lede">ETAS is the 35-year-old statistical model that earthquake forecasting still measures itself against. Craton keeps it as the starting line. Every midnight it splits central Italy into 1,050 squares, lets each square read the others, and multiplies ETAS's forecast in each square by a factor between ¼ and 4. It is ahead of ETAS on <b id="tally">—</b> forecasting tests, including two exams set by other people.</p>
+    <nav class="toc" aria-label="On this page"><a href="#does">What it does to ETAS</a><a href="#inside">Inside the black box</a><a href="#scheme-sec">The scheme</a><a href="#how">Five clips</a><a href="#read">How to read a score</a><a href="#tests">The results</a><a href="#all">Every test</a></nav>
   </header>
 
   <div class="tiles">
-    <div class="tile"><div class="k">Never-seen regions · Turkey, Chile, Alaska</div><div class="v hot" id="t-zero">—</div><div class="s">bits per quake above ETAS (<b id="t-zero-p">—</b> more probability). ETAS-incomplete: <b id="t-zero-f">—</b></div></div>
-    <div class="tile"><div class="k">EarthquakeNPP · their data, their ETAS</div><div class="v hot" id="t-npp">—</div><div class="s">nats per quake, lower is better. Their ETAS: <b id="t-npp-f">—</b></div></div>
-    <div class="tile"><div class="k">Apennines 2016-17 · daily forecasts</div><div class="v" id="t-02">—</div><div class="s">bits per M3+ quake above ETAS (<b id="t-02-p">—</b> more probability)</div></div>
-    <div class="tile"><div class="k">L'Aquila 2009 · a whole era held out</div><div class="v" id="t-03">—</div><div class="s">bits per M3+ quake above ETAS (<b id="t-03-p">—</b> more probability)</div></div>
+    <div class="tile"><div class="k">L'Aquila 2009 · a whole year held out of training</div><div class="v hot" id="t-03">—</div><div class="s">ETAS's probability on the quakes that really came <span id="t-03-b"></span></div></div>
+    <div class="tile"><div class="k">Apennines 2016-17 · every day for 494 days</div><div class="v hot" id="t-02">—</div><div class="s">ETAS's probability <span id="t-02-b"></span></div></div>
+    <div class="tile"><div class="k">Turkey, Chile, Alaska · never in training</div><div class="v" id="t-zero">—</div><div class="s">ETAS's probability. ETAS that knows sensors go blind after a big quake: <b id="t-zero-f">—</b></div></div>
+    <div class="tile"><div class="k">EarthquakeNPP · another team's data and ETAS</div><div class="v" id="t-npp">—</div><div class="s">their ETAS's probability <span id="t-npp-b"></span></div></div>
   </div>
 
-  <section id="map">
-    <h2>Central Italy, as the Field reads it</h2>
-    <p class="note">1,050 squares of 0.1° over 41–44°N, 11.5–15°E. Column height: the M2.5+ quakes each square had from 1985 to 2008, the past the model learns from. Dots: real quakes (INGV). Drag to turn, scroll to zoom.</p>
-    <div class="map3d" id="map3d"><div class="bar"><button id="replay" type="button">Replay L'Aquila 2009</button><span>day <span class="day" id="day">1985 to 2026</span></span></div></div>
+  <!-- ===================== 1. WHAT IT DOES ===================== -->
+  <section id="does">
+    <p class="part">1 · The idea</p>
+    <h2>What the Field does to ETAS</h2>
+    <p class="note">The Field leaves ETAS untouched. ETAS is fitted on the past and makes its forecast for tomorrow, as it always has. The Field reads that forecast together with each square's recent history and gives every square one multiplier: <b>up to 4× more</b> where it expects ETAS to be too low, <b>down to ¼</b> where too high. The final forecast is ETAS times that multiplier. Below is the trained Field on real days of the 2016-17 Amatrice–Norcia sequence, days it never trained on.</p>
+    <div class="map3d" id="nudge3d">
+      <div class="ctl"><button class="chip" type="button" data-show="etas" aria-pressed="true">ETAS</button><button class="chip" type="button" data-show="field" aria-pressed="false">The Field</button><span class="hint">column height: M3+ quakes expected tomorrow in that square · drag to turn</span></div>
+      <div class="key"><span>Field lowered ETAS</span><span class="ramp"></span><span>raised it, up to 4×</span><span>· dots: the quakes that came</span></div>
+    </div>
+    <div class="chips" id="days" aria-label="Pick a day"></div>
+    <div class="daylabel" id="day-label"></div>
+    <div class="eq explain">
+      <figure><div id="m-etas"></div><figcaption><b>ETAS</b> expects <b id="n-etas">—</b> M3+ quakes</figcaption></figure>
+      <div class="op">×</div>
+      <figure><div id="m-mult"></div><figcaption><b>The Field's multiplier</b>, ¼ (blue) to 4 (orange), faded where ETAS expects almost nothing</figcaption></figure>
+      <div class="op">=</div>
+      <figure><div id="m-field"></div><figcaption><b>The Field</b> expects <b id="n-field">—</b>. Came: <b id="n-seen">—</b> (circles)</figcaption></figure>
+    </div>
+    <p class="note">Nobody forecasts the big one itself: the midnight before Norcia, both models expected a few quakes and 261 came. What the Field learns is the day after, and the days after that.</p>
+    <h3 style="margin-top:18px">How many quakes, every day for 494 days</h3>
+    <div class="legend"><span><i class="bar"></i>M3+ quakes that came</span><span><i class="dash"></i>ETAS expected</span><span><i class="line"></i>the Field expected</span></div>
+    <div class="chart explain" id="ch-daily"></div>
+    <div class="count"><div>quakes that came<b id="tot-seen">—</b></div><div>ETAS expected<b id="tot-etas">—</b></div><div class="hot">the Field expected<b id="tot-field">—</b></div></div>
+    <p class="note">This is where most of the gain comes from. ETAS, fitted on the quieter years before, expects about half the quakes the sequence really had; the Field's multipliers bring the count close. Getting <i>where</i> right matters less: on 2009 the Field also places the quakes better than ETAS; on 2016-17 about as well. Field seed 0, six copies averaged.</p>
   </section>
 
+  <!-- ===================== 2. INSIDE ===================== -->
   <section id="inside">
+    <p class="part">2 · The parts</p>
     <h2>What is inside the black box</h2>
-    <ol class="steps">
-      <li><b>Squares are tokens.</b><span>Each midnight, every square becomes one token: nine counters of its own past quakes, from the last hour to the last twelve years. A language model reads words; the Field reads squares.</span></li>
-      <li><b>Attention.</b><span>Every square looks at every other square and learns which ones matter for its tomorrow, the way a word's meaning depends on the words around it.</span></li>
-      <li><b>ETAS is the floor.</b><span>ETAS (Ogata, 1988) forecasts tomorrow's rate in each square. The Field multiplies it by a learned factor between ¼ and 4. With nothing to add, the factor is 1 and the forecast is ETAS.</span></li>
-      <li><b>The score is a bet.</b><span>Log-likelihood of the quakes that really happened, per quake, against ETAS, in bits. Probability gain = 2<sup>bits</sup>: +1 bit puts twice ETAS's probability on the real quakes.</span></li>
-    </ol>
+    <p class="note">Four ideas, each one drawn with the trained model's own numbers.</p>
+    <div class="cards">
+      <article class="card"><div class="n">A · SQUARES ARE TOKENS</div>
+        <p>A language model reads a sentence as tokens, one per word. The Field reads central Italy as <b>1,050 tokens, one per square of about 10 km</b>, every midnight. Each token is a list of 88 numbers: what the square remembers, what ETAS says about it, and where it is.</p>
+        <div class="chart explain" id="v-token"></div></article>
+      <article class="card"><div class="n">B · MEMORY WITHOUT A LIST OF QUAKES</div>
+        <p>Instead of storing every past quake, each square keeps <b>fading counters</b>. A quake adds to all of them; each forgets at its own speed, from one hour to twelve years. Here is the Amatrice square in August 2016: the fast counters jump at the M6.0 and fade within days, the slow ones keep it for years.</p>
+        <div class="chart explain" id="v-memory"></div></article>
+      <article class="card"><div class="n">B′ · WHY NINE COUNTERS ARE ENOUGH</div>
+        <p>Aftershocks fade as a power law (Omori's law, dashed). Nine fading exponentials (grey), with lifetimes one step apart, <b>add up to that power law</b> (orange) from an hour to years. So anything ETAS knows about time is one recipe over the counters, and the network is free to learn other recipes. ETAS's own decay here: p = <span class="pv">1.19</span>.</p>
+        <div class="chart explain" id="v-power"></div></article>
+      <article class="card"><div class="n">C · ATTENTION: SQUARES READ EACH OTHER</div>
+        <p>Every square looks at every other square and weighs how much each one matters for its own tomorrow, the way a word's meaning depends on the words around it. This is the trained Field reading from the <b>Norcia square</b> (outlined) at midnight after the M6.5. Brighter = read more.</p>
+        <div class="chips"><button class="chip" type="button" data-layer="0">Layer 1</button><button class="chip" type="button" data-layer="1">Layer 2</button></div>
+        <div class="explain" id="attn"></div><p id="attn-note" style="font-size:12.5px"></p></article>
+      <article class="card"><div class="n">D · ETAS IS THE FLOOR, AND THERE IS A CEILING</div>
+        <p>The network's last layer starts at zero, so before any training the multiplier is ×1 everywhere and the forecast is <b>exactly ETAS</b>. Training can only move it away when moving pays. A smooth clamp keeps every multiplier between <b>¼ and 4</b>, so one bad day of the network can never run far from ETAS.</p>
+        <div class="chart explain" id="v-cap"></div></article>
+      <article class="card"><div class="n">E · HOW IT LEARNS</div>
+        <p>Each day from 1991 to August 2016, it forecasts the next day, sees what really came, and is scored on how much probability it had put on those quakes (the <b>Poisson log-likelihood</b>). The less surprised it is, the better. One 30-day block in eight is held back to decide when to stop.</p>
+        <div class="facts">
+          <div><b id="tr-days">—</b>days learned from, every one forecast at its own midnight</div>
+          <div><b><span id="tr-members">—</span> copies</b>trained separately and averaged; epochs each: <span id="tr-epochs">—</span></div>
+          <div><b>AdamW</b>learning rate 0.001, weight decay 0.01, stops after 5 epochs with no gain</div>
+          <div><b><span id="tr-seeds">—</span> seeds</b>the whole thing run 3 times: every score is their mean ± spread</div>
+        </div></article>
+    </div>
+  </section>
+
+  <!-- ===================== 3. THE SCHEME ===================== -->
+  <section id="scheme-sec">
+    <p class="part">3 · The whole network</p>
+    <h2>The scheme</h2>
+    <p class="note">The Field drawn as a network, left to right, for one square. Every square runs through the same weights at the same time; the two attention layers are where they meet. <b>Hover or tap a block</b> for its formula, its shape and how many weights it has.</p>
+    <div class="scheme-box">
+      <div class="scheme-scroll"><div id="scheme" class="explain"></div></div>
+      <div id="scheme-info" aria-live="polite"></div>
+    </div>
+    <div class="formula">λ<sub>Field</sub>(square, day) = λ<sub>ETAS</sub>(square, day) · exp( ln 4 · tanh( c / ln 4 ) )<small>c is what the network outputs for that square; with c = 0 the Field is ETAS, and the multiplier can never leave ¼…4.</small></div>
+    <h3 style="margin-top:10px">Where the <span id="p-total">—</span> learned weights are</h3>
+    <div class="chart explain" id="v-params" style="min-height:0"></div>
+    <p class="note">Small next to a language model: the two attention layers hold nine tenths of the weights, the MLP, place projection and output share the other <span id="p-small">—</span>. Plus <span id="p-fixed">—</span> fixed position numbers that are never trained (the model card counts them, which is why it says 143,618). ETAS itself has 9 numbers. Training all six copies took 44 minutes on a laptop GPU.</p>
   </section>
 
   <section id="how">
@@ -135,16 +250,34 @@ footer { color: var(--muted); font-size: 13px; display: grid; gap: 6px; border-t
     </div>
   </section>
 
+  <!-- ===================== 4. RESULTS ===================== -->
+  <section id="read">
+    <p class="part">4 · The results</p>
+    <h2>How to read every score on this page</h2>
+    <div class="ruler">
+      <p class="note">A forecast is a bet: it spreads its probability over the squares and days. When the quakes come, we look at how much of the bet sat where they landed, and compare with ETAS's bet. <b>×2 means twice ETAS's probability on the real quakes; ×1 is a tie; ×½ is half.</b> Scientists write the same number in bits (×2 = +1 bit, ×½ = −1 bit); it is in small print and in the tooltips.</p>
+      <div class="chart" id="ch-ruler"></div>
+    </div>
+    <dl class="glossary">
+      <div><dt>ETAS</dt><dd>Epidemic-Type Aftershock Sequence (Ogata, 1988): every quake raises the chance of more nearby, fading with time. The standard model; here it is always fitted on the same years Craton learns from.</dd></div>
+      <div><dt>ETAS-incomplete</dt><dd>ETAS plus one known fix: right after a big quake, seismometers miss many small ones for hours. The strongest simple rival on most tests.</dd></div>
+      <div><dt>Poisson</dt><dd>The long-run average rate of each square, the same every day. The "know nothing about aftershocks" baseline.</dd></div>
+      <div><dt>Mean of 3 seeds</dt><dd>Everything is trained three times from different random starts. A gap smaller than twice the spread between them counts as a tie.</dd></div>
+    </dl>
+  </section>
+
   <section id="tests">
-    <h2>Every forecasting test, measured from ETAS</h2>
-    <p class="note">ETAS is the line at zero; right of it is better. One bit means twice the probability on the quakes that really happened; the × after each score is that probability gain. Mean of 3 seeds. Poisson, the flat long-run rate, is left off the chart; hover a row for it.</p>
-    <div class="legend"><span><i class="dot c"></i>Craton</span><span><i class="dot i"></i>ETAS-incomplete</span><span><i class="dot a"></i>ETAS, stretched zones</span></div>
+    <h2>Every forecasting test, against ETAS</h2>
+    <p class="note">One row per exam. The dot is Craton; right of the line is better than ETAS. Hover a row for the bits and for Poisson, which is far off the left edge on every test.</p>
+    <div class="legend"><span><i class="dot c"></i>Craton</span><span><i class="dot i"></i>ETAS-incomplete</span><span><i class="dot a"></i>ETAS with stretched zones</span></div>
     <div class="chart" id="ch-tests"></div>
+    <h3>Where it loses, kept on the page</h3>
+    <ul class="losses" id="losses"></ul>
   </section>
 
   <section id="csep">
     <h2>Someone else's exam: CSEP California</h2>
-    <p class="note">From 2007 to 2018, teams sent CSEP a forecast for every next day in California, live. Serafini et al. (2025) archived them, so the Field can sit the same days: M3.95+, 0–30 km, three 3 × 3.5° boxes, 0.1° cells. Bars are probability gain per quake over our ETAS (fitted on 1987–2006); whiskers are 95% intervals from 30-day blocks. The Field read California only before 2007. A replay on the archive, not a live entry.</p>
+    <p class="note">From 2007 to 2018, teams sent CSEP a forecast for every next day in California, live. Serafini et al. (2025) archived them, so the Field can sit the same days: M3.95+, 0–30 km deep, three boxes of 3 × 3.5°, squares of 0.1°. Bars are probability against our ETAS (fitted on 1987–2006); whiskers are 95% intervals. The Field read California only before 2007. This is a replay on the archive, not a live entry.</p>
     <div class="two">
       <div><div class="sub" id="csep-h-long"></div><div class="chart" id="ch-csep-long"></div></div>
       <div><div class="sub" id="csep-h-late"></div><div class="chart" id="ch-csep-late"></div></div>
@@ -154,61 +287,115 @@ footer { color: var(--muted); font-size: 13px; display: grid; gap: 6px; border-t
 
   <section id="climb">
     <h2>The climb, phase by phase</h2>
-    <p class="note">Bits per M3+ quake on the two Italian exams. The first models lost badly; the Field (P6) crossed ETAS, and nothing since has been allowed to fall back. Dashed: ETAS. Dotted: ETAS-incomplete.</p>
+    <p class="note">Probability against ETAS on the two Italian exams, after each phase of the project. The first two models lost badly (a sixteenth of ETAS's probability is ×1/16). The Field, phase 6, crossed ETAS, and a rule forbids any later phase from falling back. Hover a point for the phase's name.</p>
     <div class="two">
-      <div><div class="sub"><b>CB-02</b> · Apennines 2016-17</div><div class="chart" id="ch-c2"></div></div>
-      <div><div class="sub"><b>CB-03</b> · L'Aquila 2009</div><div class="chart" id="ch-c3"></div></div>
+      <div><div class="sub"><b>Apennines 2016-17</b></div><div class="chart" id="ch-c2"></div></div>
+      <div><div class="sub"><b>L'Aquila 2009</b></div><div class="chart" id="ch-c3"></div></div>
     </div>
   </section>
 
   <section id="world">
     <h2>Fourteen sequences around the world</h2>
-    <p class="note">Each row is the year after a big quake, scored against ETAS fitted on that region's own past. The bar spans 3 seeds. Turkey, Chile and Alaska were never in training. Maule is shown but not counted: its ETAS had only 75 quakes to fit on, a rule added after seeing it (D-091).</p>
+    <p class="note">Each row is the year after a big quake, against ETAS fitted on that region's own past. The bar spans the 3 seeds. Turkey, Chile and Alaska were never in training. Maule is shown but not counted: its ETAS had only 75 quakes to fit on, a rule added after seeing it.</p>
     <div class="legend"><span><i class="dot c"></i>Craton</span><span><i class="dot i"></i>ETAS-incomplete</span></div>
     <div class="chart" id="ch-seq"></div>
   </section>
 
   <section id="unseen">
     <h2>Regions it never read</h2>
-    <p class="note">Train one Field on three of the four regions, forecast the fourth, and score it against ETAS fitted on that fourth region's own past. Craton never saw a single quake from the region it is graded on; ETAS saw all of them. Mean of 3 seeds (CB-32).</p>
+    <p class="note">Train one Field on three of the four regions, forecast the fourth, and compare with ETAS fitted on that fourth region's own past. Craton never saw a single quake from the region it is graded on; ETAS saw all of them.</p>
     <div class="legend"><span><i class="dot c"></i>Craton, region held out</span><span><i class="dot i"></i>ETAS refit on the last month</span><span><i class="dot a"></i>ETAS-incomplete</span></div>
     <div class="chart" id="ch-unseen"></div>
-    <p class="note">Is it cheating? Moving the training cut a whole year earlier keeps the gain (+0.30 / +0.26 against +0.30 / +0.29 on the two Italian exams). Shuffling which day each answer belongs to drops it to −1.43 bits. Nothing from the future leaks in (P9e).</p>
-    <figure class="fig"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/AhmedHeshamEG/craton/main/docs/assets/unseen-regions-dark.png"><img alt="Gain over ETAS fitted on each region's own past, for four regions each forecast by a Field trained on the other three." src="https://raw.githubusercontent.com/AhmedHeshamEG/craton/main/docs/assets/unseen-regions-light.png" loading="lazy"></picture></figure>
+    <p class="note"><b>Is it cheating?</b> Moving the training cut a whole year earlier keeps the gain. Shuffling which day each answer belongs to wipes it out (×0.37). Nothing from the future leaks in.</p>
   </section>
 
   <section id="room">
     <h2>How much room is left</h2>
-    <p class="note">Oracles read the answers, so no method can reach them; they measure the building. Craton is on its first floors.</p>
+    <p class="note">The grey bars are forecasts allowed to peek at part of the answer (how many quakes each day, or which square), so no honest method can reach them. They show how far up the ceiling is. Craton is on the first floors.</p>
     <div class="two">
-      <div><div class="sub"><b>CB-02</b> · Apennines 2016-17</div><div class="chart" id="ch-b2"></div></div>
-      <div><div class="sub"><b>CB-03</b> · L'Aquila 2009</div><div class="chart" id="ch-b3"></div></div>
+      <div><div class="sub"><b>Apennines 2016-17</b></div><div class="chart" id="ch-b2"></div></div>
+      <div><div class="sub"><b>L'Aquila 2009</b></div><div class="chart" id="ch-b3"></div></div>
     </div>
   </section>
 
   <section id="all">
-    <h2>Every task on the scoreboard</h2>
-    <p class="note">Against the best simple method on each task. A gap smaller than twice the seed spread is a tie. Losses stay on the page.</p>
+    <h2>Every test on the scoreboard</h2>
+    <p class="note">Forecasting is half of it. Craton is also tested on filling in hidden measurements, staying calibrated, resisting fake signals and obeying physics. Each test is against the best simple method for that job. Losses stay on the page.</p>
     <div class="table-wrap"><table>
-      <thead><tr><th>Task</th><th>What it tests</th><th class="n">Craton</th><th class="n">Best floor</th><th class="wide">Floor</th><th>Result</th></tr></thead>
+      <thead><tr><th>Test</th><th class="n">Craton</th><th class="n">Best simple method</th><th>Result</th></tr></thead>
       <tbody id="tb"></tbody>
     </table></div>
   </section>
 
   <footer>
-    <div>Every number is generated from <a href="https://github.com/AhmedHeshamEG/craton/tree/main/results">results/</a> by <code>scripts/site.py</code> on each push, so this page and <code>SCOREBOARD.md</code> can't disagree.</div>
+    <div>Every score is generated from <a href="https://github.com/AhmedHeshamEG/craton/tree/main/results">results/</a> by <code>scripts/site.py</code> on each push, so this page and <code>SCOREBOARD.md</code> can't disagree. The maps, attention, memory and scheme come from the trained Field (seed 0) through <code>scripts/site_explain.py</code>.</div>
     <div>Last accepted run: <span id="updated">—</span></div>
   </footer>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script>window.EXPLAIN = fetch('explain.json').then(r => r.json());</script>
 <script>
 (function () {
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const sign = (v, d = 2) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
-  const pct = d3.format('.0%');
-  const NAMES = { craton: 'Craton', etas_incomplete: 'ETAS-incomplete', etas_aniso: 'ETAS, stretched zones', poisson: 'Poisson' };
-  const FLOOR = { etas: 'ETAS', etas_incomplete: 'ETAS-incomplete', etas_aniso: 'ETAS, stretched zones', poisson: 'Poisson', interpolation: 'Interpolation', idw_trend: 'Distance-weighted trend', context_kde: 'Context KDE', fingerprint_knn: 'Fingerprint k-NN', climatology: 'Climatology', no_detector: 'No detector' };
+  const X = b => { const u = Math.pow(2, b); return '×' + (u >= 10 ? u.toFixed(0) : u >= 0.995 ? u.toFixed(2) : u >= 0.1 ? u.toFixed(2) : '1/' + Math.round(1 / u)); };
+  const bitsNote = b => `(${sign(b)} bits)`;
+  // multiplier ticks placed on a bits axis
+  const MT = [1 / 64, 1 / 16, 1 / 4, 0.5, 0.71, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 2, 3, 4, 8, 16, 32, 64];
+  const mlabel = u => u < 1 ? (u <= 0.5 ? '×1/' + Math.round(1 / u) : '×' + u) : '×' + u;
+  function mticks(lo, hi, px) {
+    const cand = MT.filter(u => { const b = Math.log2(u); return b >= lo - 1e-9 && b <= hi + 1e-9; });
+    const want = Math.max(3, Math.floor(px / 64)); const step = Math.max(1, Math.ceil(cand.length / want));
+    const out = cand.filter((u, i) => u === 1 || i % step === 0); if (!out.includes(1) && lo <= 0 && hi >= 0) out.push(1);
+    return out.map(u => Math.log2(u));
+  }
+  const NAMES = { craton: 'Craton', etas_incomplete: 'ETAS-incomplete', etas_aniso: 'ETAS with stretched zones', poisson: 'Poisson' };
+  const TESTS = {
+    'CB-02': ['Apennines 2016-17', 'every next day of the Amatrice–Norcia sequence, 494 days'],
+    'CB-03': ["L'Aquila 2009", 'every day of 2009, a year held out of training'],
+    'CB-09': ['A simulated Earth', 'quakes made by fault physics, where ETAS is the wrong model'],
+    'CB-19': ['30 days ahead', 'the Apennines again, a month at a time'],
+    'CB-22 seen': ['World, regions it trained on', 'the year after big quakes in Italy, California, Japan, New Zealand'],
+    'CB-22': ['World, regions it never saw', 'the year after big quakes in Turkey, Chile, Alaska'],
+    'CB-29': ['EarthquakeNPP', "another team's benchmark: their data, their split, their ETAS"],
+  };
+  // Plain words for every scoreboard row. The numbers themselves come from results/ through data.json.
+  const PLAIN = {
+    'CB-01': ['Fill in hidden measurements', 'Hide some readings (quakes, GPS, other instruments) from years it never trained on, and ask it to guess them back.', 'surprise per hidden reading, bits'],
+    'CB-02': ['Apennines 2016-17, daily', 'Forecast where and how many M3+ quakes come each next day, for 494 days.', 'score per real quake, bits'],
+    'CB-03': ["L'Aquila 2009, daily", 'The same for every day of 2009, a whole period held out of training.', 'score per real quake, bits'],
+    'CB-04': ['Fill in a missing GPS station', 'Hide GPS stations and predict how the ground under them moved.', 'error, mm'],
+    'CB-05': ['Does "1%" mean 1%?', 'When it gives a square a 1% chance, does that happen about 1% of the time?', 'how far off, in doublings'],
+    'CB-06': ['Knowing it is somewhere new', 'Can it tell that data comes from a region it never saw (Calabria and Sicily)?', '0.5 = coin flip, 1 = always right'],
+    'CB-07': ['Fake precursors', 'Plant glitches in the inputs. Does it raise false alarms?', 'false alarms with glitches ÷ without; 1 = not fooled'],
+    'CB-08': ['Physics sanity', 'Negative rates, more big quakes than small ones, rates rising with no quakes, more slip than the faults allow.', 'number of violations'],
+    'CB-09': ['A simulated Earth', 'Forecast a planet whose quakes come from fault physics and stress transfer, not from ETAS.', 'score per quake, bits'],
+    'CB-11': ['The meter', 'How much of space and time must you watch, following its map, to catch 90% of the M4+ quakes?', '% of space-time watched'],
+    'CB-17': ['Learning a new region from one year', 'Show it the first year of a region it never trained on, then forecast the next ones.', 'surprise per quake, bits'],
+    'CB-19': ['30 days ahead', 'Forecast a month at a time instead of a day.', 'score per real quake, bits'],
+    'CB-20': ['Apennines, with extra tiny quakes as input', 'Add a machine-learning catalogue (many more small quakes) to what it reads.', 'score per real quake, bits'],
+    'CB-21': ["L'Aquila, with extra tiny quakes as input", 'The same for 2009.', 'score per real quake, bits'],
+    'CB-22': ['World, regions it never saw', 'The year after big quakes in Turkey, Chile and Alaska, against ETAS fitted there.', 'bits above ETAS'],
+    'CB-26': ['Can a short formula do it?', "How much of the Field's gain over ETAS does a formula of at most 10 terms keep?", 'share of the gain kept'],
+    'CB-29': ['EarthquakeNPP', "Another team's benchmark: their California catalogue, their split, their ETAS.", 'surprise per quake, nats'],
+    'CB-30': ['Human-made quakes', 'Quakes caused by wastewater injection (Oklahoma) and gas extraction (Groningen).', 'bits above ETAS'],
+    'CB-31': ["Sensing a gas field's pressure", "From quakes alone, does its map follow where Groningen's reservoir pressure dropped?", 'rank correlation'],
+    'CB-32': ['A region it never read', 'Train on three regions, forecast the fourth.', 'bits above ETAS fitted there'],
+    'CB-33': ['Finding hidden stress', 'On simulated planets, does its hidden state match the true stress on the faults?', 'rank correlation'],
+    'CB-34': ['Which way the crust is squeezed', 'From how quakes slipped, the direction of strongest squeeze, checked against the World Stress Map.', 'error, degrees'],
+  };
+  const FLOOR = { etas: 'ETAS', etas_incomplete: 'ETAS-incomplete', etas_aniso: 'ETAS with stretched zones', etas_local_alpha: 'ETAS refit on the last month', etas_forced: 'ETAS told the injection rate',
+    poisson: 'Poisson (long-run rate)', interpolation: 'Interpolation', idw_trend: 'Distance-weighted trend', context_kde: 'Smoothed map of that year', fingerprint_knn: 'Nearest-fingerprint match',
+    climatology: 'Climatology', no_detector: 'No detector', law_constant: 'One constant', quake_density: 'Map of past quakes', stress_interpolation: 'Interpolating nearby stress records', velocity_zero: 'Assume no motion' };
+  const LOSSES = {
+    'CB-19': () => `over a month it puts ${X(DATA.vs_etas.find(r => r.task === 'CB-19' && r.method === 'craton').gain)} ETAS's probability on the real quakes. The seeds spread wide enough that the scoreboard calls it a tie, but it is behind; the Field was trained to look one day ahead.`,
+    'CB-05': () => { const r = DATA.scoreboard.find(q => q.id === 'CB-05'); return `when it says 1%, the truth is off by a factor of about ${Math.pow(2, r.craton).toFixed(2)} on average; ETAS-incomplete is off by ${Math.pow(2, r.floor).toFixed(2)}.`; },
+    'CB-17': 'given only one year of a new region, a smoothed map of that year still beats it.',
+    'CB-20': 'feeding it many extra tiny quakes from a machine-learning catalogue makes the Apennines forecast slightly worse, not better.',
+    'CB-31': 'its quake-only map follows Groningen\'s pressure drop less well than a plain map of past quakes.',
+    'CB-34': 'reading the direction of squeeze from quake slip, interpolating nearby stress records is still more accurate.',
+  };
   let DATA = null;
 
   function tip(sec) {
@@ -228,9 +415,9 @@ footer { color: var(--muted); font-size: 13px; display: grid; gap: 6px; border-t
       hide() { t.hidden = true; }
     };
   }
-  function widest(svg, strs, size) {
+  function widest(svg, strs, size, weight) {
     const g = svg.append('g').attr('opacity', 0);
-    const w = d3.max(strs, s => g.append('text').attr('font-size', size).text(s).node().getComputedTextLength()) || 0;
+    const w = d3.max(strs, s => g.append('text').attr('font-size', size).attr('font-weight', weight || 400).text(s).node().getComputedTextLength()) || 0;
     g.remove(); return w;
   }
   function axis(g) {
@@ -245,23 +432,49 @@ footer { color: var(--muted); font-size: 13px; display: grid; gap: 6px; border-t
       .attr('font-family', css('--sans'));
     return [svg, W];
   }
+  function bitsAxis(svg, x, y0, h, lo, hi, W, L, R) {
+    axis(svg.append('g').attr('transform', `translate(0,${y0 + h})`)
+      .call(d3.axisBottom(x).tickValues(mticks(lo, hi, W - L - R)).tickFormat(v => mlabel(+Math.pow(2, v).toPrecision(2))).tickSize(-h)));
+  }
+
+  function drawRuler(el) {
+    const H = 92, [svg, W] = svgIn(el, H), L = 10, R = 10, lo = -1.2, hi = 1.4;
+    const x = d3.scaleLinear([lo, hi], [L, W - R]), y = 40;
+    svg.append('line').attr('x1', x(lo)).attr('x2', x(hi)).attr('y1', y).attr('y2', y).attr('stroke', css('--faint')).attr('stroke-width', 6).attr('stroke-linecap', 'round');
+    svg.append('line').attr('x1', x(0)).attr('x2', x(hi)).attr('y1', y).attr('y2', y).attr('stroke', css('--accent')).attr('stroke-opacity', .25).attr('stroke-width', 6);
+    [[-1, '×½', 'half ETAS'], [0, '×1', 'same as ETAS'], [1, '×2', 'twice ETAS']].forEach(([b, s, t]) => {
+      svg.append('line').attr('x1', x(b)).attr('x2', x(b)).attr('y1', y - 10).attr('y2', y + 10).attr('stroke', css('--ink')).attr('stroke-width', 1.5);
+      svg.append('text').attr('x', x(b)).attr('y', y - 16).attr('text-anchor', 'middle').attr('font-size', 14).attr('font-weight', 600).attr('fill', css('--ink')).text(s);
+      svg.append('text').attr('x', x(b)).attr('y', y + 26).attr('text-anchor', 'middle').attr('font-size', 11).attr('fill', css('--muted')).text(`${t} · ${b > 0 ? '+' : b < 0 ? '−' : ''}${Math.abs(b)} bit`);
+    });
+    const g = (t) => DATA.vs_etas.find(r => r.task === t && r.method === 'craton').gain;
+    [['CB-02', 'Apennines'], ['CB-03', "L'Aquila"]].forEach(([t, n], i) => {
+      const b = g(t);
+      svg.append('circle').attr('cx', x(b)).attr('cy', y).attr('r', 7).attr('fill', css('--accent'));
+      svg.append('text').attr('x', x(b)).attr('y', y + 46 + i * 0).attr('text-anchor', 'middle').attr('font-size', 11.5).attr('font-weight', 600).attr('fill', css('--accent')).text(`${n} ${X(b)}`);
+    });
+  }
 
   function drawTests(el) {
     const rows = DATA.vs_etas, tasks = [...new Set(rows.map(r => r.task))];
-    const label = t => t.split(' ')[0] + '  ' + rows.find(r => r.task === t).label;
-    const tt = tip(el.closest('section')), rowH = 46, T = 24, B = 28, fs = 13;
+    const name = t => (TESTS[t] || [rows.find(r => r.task === t).label])[0], ask = t => (TESTS[t] || ['', ''])[1];
+    const tt = tip(el.closest('section')), rowH = 54, T = 10, B = 28, fs = 13.5;
     const [svg, W] = svgIn(el, T + tasks.length * rowH + B);
-    const L = Math.min(W * 0.46, widest(svg, tasks.map(label), fs) + 44), R = 112, lo = -0.5, hi = 1.3;
+    const narrow = W < 560;
+    const L = narrow ? 8 : Math.min(W * 0.44, Math.max(widest(svg, tasks.map(name), fs, 600), widest(svg, tasks.map(ask), 11.5)) + 28), R = 96, lo = -0.5, hi = 1.3;
     const x = d3.scaleLinear([lo, hi], [L, W - R]);
     const y = d3.scaleBand(tasks, [T, T + tasks.length * rowH]);
-    axis(svg.append('g').attr('transform', `translate(0,${T + tasks.length * rowH})`)
-      .call(d3.axisBottom(x).ticks(Math.max(3, Math.floor((W - L - R) / 70))).tickFormat(v => sign(v, 1)).tickSize(-tasks.length * rowH)));
-    svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', T - 6).attr('y2', T + tasks.length * rowH).attr('stroke', css('--mid')).attr('stroke-width', 1.5);
-    svg.append('text').attr('x', x(0)).attr('y', T - 11).attr('text-anchor', 'middle').attr('fill', css('--muted')).attr('font-size', 11).text('ETAS');
+    bitsAxis(svg, x, T, tasks.length * rowH, lo, hi, W, L, R);
+    svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', T).attr('y2', T + tasks.length * rowH).attr('stroke', css('--mid')).attr('stroke-width', 1.5);
     tasks.forEach(t => {
-      const yc = y(t) + y.bandwidth() / 2, rs = rows.filter(r => r.task === t), c = rs.find(r => r.method === 'craton').gain;
+      const top = y(t), yc = top + rowH / 2 + (narrow ? 8 : 0), rs = rows.filter(r => r.task === t), c = rs.find(r => r.method === 'craton').gain;
       const cl = v => Math.max(lo, Math.min(hi, v));
-      svg.append('text').attr('x', L - 14).attr('y', yc).attr('dy', '.35em').attr('text-anchor', 'end').attr('fill', css('--ink')).attr('font-size', fs).text(label(t));
+      if (narrow) {
+        svg.append('text').attr('x', L).attr('y', top + 14).attr('fill', css('--ink')).attr('font-size', 12.5).attr('font-weight', 600).text(name(t));
+      } else {
+        svg.append('text').attr('x', L - 16).attr('y', top + rowH / 2 - 3).attr('text-anchor', 'end').attr('fill', css('--ink')).attr('font-size', fs).attr('font-weight', 600).text(name(t));
+        svg.append('text').attr('x', L - 16).attr('y', top + rowH / 2 + 13).attr('text-anchor', 'end').attr('fill', css('--muted')).attr('font-size', 11.5).text(ask(t));
+      }
       svg.append('line').attr('x1', x(0)).attr('x2', x(cl(c))).attr('y1', yc).attr('y2', yc).attr('stroke', css('--accent')).attr('stroke-width', 2).attr('opacity', .35);
       rs.forEach(r => {
         if (r.method === 'poisson' || r.method === 'craton') return;
@@ -269,38 +482,36 @@ footer { color: var(--muted); font-size: 13px; display: grid; gap: 6px; border-t
           .attr('fill', r.method === 'etas_incomplete' ? css('--ground') : css('--faint'))
           .attr('stroke', r.method === 'etas_incomplete' ? css('--muted') : 'none').attr('stroke-width', 2);
       });
-      svg.append('circle').attr('cx', x(cl(c))).attr('cy', yc).attr('r', 7.5).attr('fill', css('--accent'));
-      svg.append('text').attr('x', W - R + 12).attr('y', yc).attr('dy', '.35em').attr('font-size', fs).attr('font-weight', 600)
-        .attr('fill', c > 0 ? css('--accent') : css('--muted')).text(`${sign(c)} (${Math.pow(2, c).toFixed(2)}×)`);
-      svg.append('rect').attr('x', 0).attr('y', y(t)).attr('width', W).attr('height', rowH).attr('fill', 'transparent')
-        .on('mousemove', e => tt.show(e, label(t), rs.map(r => `${NAMES[r.method]}: ${sign(r.gain)} bits`)))
+      svg.append('circle').attr('cx', x(cl(c))).attr('cy', yc).attr('r', 7.5).attr('fill', c > 0 ? css('--accent') : css('--ground')).attr('stroke', css('--accent')).attr('stroke-width', 2);
+      svg.append('text').attr('x', W - R + 12).attr('y', yc - 2).attr('font-size', 15).attr('font-weight', 600)
+        .attr('fill', c > 0 ? css('--accent') : css('--muted')).text(X(c));
+      svg.append('text').attr('x', W - R + 12).attr('y', yc + 13).attr('font-size', 10.5).attr('fill', css('--muted')).text(sign(c) + ' bits');
+      svg.append('rect').attr('x', 0).attr('y', top).attr('width', W).attr('height', rowH).attr('fill', 'transparent')
+        .on('mousemove', e => tt.show(e, name(t), rs.map(r => `${NAMES[r.method]}: ${X(r.gain)} ${bitsNote(r.gain)}`)))
         .on('mouseleave', () => tt.hide());
     });
   }
 
   function drawClimb(el, task) {
-    const rs = DATA.climb.filter(r => r.task === task), tt = tip(el.closest('section'));
-    const H = 230, T = 18, B = 34, L = 40, R = 96;
+    const rs = DATA.climb.filter(r => r.task === task).map(r => ({ ...r, gap: r.craton - r.etas, gi: r.etas_incomplete - r.etas })), tt = tip(el.closest('section'));
+    const H = 240, T = 18, B = 34, L = 50, R = 70;
     const [svg, W] = svgIn(el, H);
     const x = d3.scalePoint(rs.map(r => r.phase), [L, W - R]).padding(.3);
-    const vals = rs.map(r => r.craton).concat([rs[0].etas]);
-    const y = d3.scaleLinear([Math.floor(d3.min(vals)) - .5, Math.ceil(d3.max(vals)) + .3], [H - B, T]);
-    axis(svg.append('g').attr('transform', `translate(${L},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - L - R))));
-    axis(svg.append('g').attr('transform', `translate(0,${H - B})`).call(d3.axisBottom(x).tickSize(0).tickPadding(10)));
-    const ref = (v, name, dash) => {
-      svg.append('line').attr('x1', L).attr('x2', W - R).attr('y1', y(v)).attr('y2', y(v)).attr('stroke', css('--mid')).attr('stroke-dasharray', dash).attr('stroke-width', 1.3);
-      return svg.append('text').attr('x', W - R + 8).attr('y', y(v)).attr('dy', '.35em').attr('fill', css('--muted')).attr('font-size', 11).text(name);
-    };
-    const a = ref(rs[0].etas, 'ETAS', '4 3'), b = ref(rs[0].etas_incomplete, 'ETAS-inc.', '1 3');
-    if (Math.abs(y(rs[0].etas) - y(rs[0].etas_incomplete)) < 14) { a.attr('dy', '1.1em'); b.attr('dy', '-.4em'); }
-    svg.append('path').datum(rs).attr('d', d3.line().x(r => x(r.phase)).y(r => y(r.craton))).attr('fill', 'none')
+    const lo = Math.floor(d3.min(rs, r => r.gap)) - 0.3, hi = Math.max(1.5, d3.max(rs, r => r.gap) + 0.3);
+    const y = d3.scaleLinear([lo, hi], [H - B, T]);
+    axis(svg.append('g').attr('transform', `translate(${L},0)`).call(d3.axisLeft(y).tickValues([-6, -4, -2, 0, 1].filter(v => v >= lo && v <= hi)).tickFormat(v => mlabel(Math.pow(2, v))).tickSize(-(W - L - R))));
+    const step = Math.ceil(rs.length / Math.max(4, Math.floor((W - L - R) / 42)));
+    axis(svg.append('g').attr('transform', `translate(0,${H - B})`).call(d3.axisBottom(x).tickValues(rs.map(r => r.phase).filter((p, i) => i % step === 0 || i === 2)).tickSize(0).tickPadding(10)));
+    svg.append('line').attr('x1', L).attr('x2', W - R).attr('y1', y(0)).attr('y2', y(0)).attr('stroke', css('--mid')).attr('stroke-dasharray', '4 3').attr('stroke-width', 1.3);
+    svg.append('text').attr('x', W - R + 8).attr('y', y(0)).attr('dy', '.35em').attr('fill', css('--muted')).attr('font-size', 11).text('ETAS');
+    svg.append('path').datum(rs).attr('d', d3.line().x(r => x(r.phase)).y(r => y(r.gap))).attr('fill', 'none')
       .attr('stroke', css('--accent')).attr('stroke-width', 2.2).attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round');
-    svg.selectAll('circle').data(rs).join('circle').attr('cx', r => x(r.phase)).attr('cy', r => y(r.craton)).attr('r', 5)
-      .attr('fill', r => r.craton > r.etas ? css('--accent') : css('--ground')).attr('stroke', css('--accent')).attr('stroke-width', 2)
-      .on('mousemove', (e, r) => tt.show(e, `${r.phase} · ${r.name}`, [`Craton: ${r.craton.toFixed(2)} bits`, `ETAS: ${r.etas.toFixed(2)}`, `Gap: ${sign(r.craton - r.etas)} bits`]))
+    svg.selectAll('circle').data(rs).join('circle').attr('cx', r => x(r.phase)).attr('cy', r => y(r.gap)).attr('r', 5)
+      .attr('fill', r => r.gap > 0 ? css('--accent') : css('--ground')).attr('stroke', css('--accent')).attr('stroke-width', 2)
+      .on('mousemove', (e, r) => tt.show(e, `${r.phase} · ${r.name}`, [`Craton: ${X(r.gap)} ETAS's probability ${bitsNote(r.gap)}`, `ETAS-incomplete: ${X(r.gi)}`]))
       .on('mouseleave', () => tt.hide());
     const last = rs[rs.length - 1];
-    svg.append('text').attr('x', W - R + 8).attr('y', y(last.craton)).attr('dy', '-.5em').attr('fill', css('--accent')).attr('font-size', 12).attr('font-weight', 600).text('Craton ' + last.craton.toFixed(2));
+    svg.append('text').attr('x', W - R + 8).attr('y', y(last.gap)).attr('dy', '-.6em').attr('fill', css('--accent')).attr('font-size', 12.5).attr('font-weight', 600).text(X(last.gap));
   }
 
   function drawSeq(el) {
@@ -310,8 +521,7 @@ footer { color: var(--muted); font-size: 13px; display: grid; gap: 6px; border-t
     const [svg, W] = svgIn(el, T + order.length * rowH + B);
     const L = Math.min(W * .5, widest(svg, rows.map(lab), fs) + 14), R = 58, lo = -.4, hi = 1.0;
     const x = d3.scaleLinear([lo, hi], [L, W - R]);
-    axis(svg.append('g').attr('transform', `translate(0,${T + order.length * rowH})`)
-      .call(d3.axisBottom(x).ticks(Math.max(3, Math.floor((W - L - R) / 60))).tickFormat(v => sign(v, 1)).tickSize(-order.length * rowH)));
+    bitsAxis(svg, x, T, order.length * rowH, lo, hi, W, L, R);
     svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', T).attr('y2', T + order.length * rowH).attr('stroke', css('--mid')).attr('stroke-width', 1.5);
     order.forEach((o, i) => {
       const yc = T + i * rowH + rowH / 2;
@@ -320,15 +530,15 @@ footer { color: var(--muted); font-size: 13px; display: grid; gap: 6px; border-t
       svg.append('text').attr('x', L - 14).attr('y', yc).attr('dy', '-.05em').attr('text-anchor', 'end').attr('font-size', fs).attr('fill', r.counted ? css('--ink') : css('--muted')).text(lab(r));
       svg.append('text').attr('x', L - 14).attr('y', yc + 12).attr('text-anchor', 'end').attr('font-size', 10.5).attr('fill', css('--muted')).text(r.region);
       if (r.floor <= hi) svg.append('circle').attr('cx', x(r.floor)).attr('cy', yc).attr('r', 5.5).attr('fill', css('--ground')).attr('stroke', css('--muted')).attr('stroke-width', 2);
-      else svg.append('text').attr('x', x(hi)).attr('y', yc).attr('dy', '.35em').attr('text-anchor', 'end').attr('font-size', 10.5).attr('fill', css('--muted')).text(`ring ${sign(r.floor, 1)}, off scale`);
-      if (r.gain < lo) svg.append('text').attr('x', x(lo) + 4).attr('y', yc).attr('dy', '.35em').attr('font-size', 11).attr('fill', css('--muted')).text(`${sign(r.gain, 1)}, off scale, not counted`);
+      else svg.append('text').attr('x', x(hi)).attr('y', yc).attr('dy', '.35em').attr('text-anchor', 'end').attr('font-size', 10.5).attr('fill', css('--muted')).text(`ring ${X(r.floor)}, off scale`);
+      if (r.gain < lo) svg.append('text').attr('x', x(lo) + 4).attr('y', yc).attr('dy', '.35em').attr('font-size', 11).attr('fill', css('--muted')).text(`${X(r.gain)}, off scale, not counted`);
       else {
         svg.append('line').attr('x1', x(cl(r.low))).attr('x2', x(cl(r.high))).attr('y1', yc).attr('y2', yc).attr('stroke', css('--accent')).attr('stroke-width', 3.5).attr('stroke-linecap', 'round').attr('opacity', .35);
         svg.append('circle').attr('cx', x(r.gain)).attr('cy', yc).attr('r', 6.5).attr('fill', css('--accent'));
       }
       svg.append('text').attr('x', W - R + 12).attr('y', yc).attr('dy', '.35em').attr('font-size', fs).attr('font-weight', 600)
-        .attr('fill', r.counted && r.gain > 0 ? css('--accent') : css('--muted')).text(sign(r.gain));
-      const lines = [`Craton: ${sign(r.gain)} bits (seeds ${sign(r.low)} to ${sign(r.high)})`, `ETAS-incomplete: ${sign(r.floor)} bits`, `${d3.format(',')(r.quakes)} quakes scored`, `ETAS fitted on ${d3.format(',')(r.fit_quakes)} quakes`];
+        .attr('fill', r.counted && r.gain > 0 ? css('--accent') : css('--muted')).text(X(r.gain));
+      const lines = [`Craton: ${X(r.gain)} ETAS's probability ${bitsNote(r.gain)}`, `seeds from ${X(r.low)} to ${X(r.high)}`, `ETAS-incomplete: ${X(r.floor)}`, `${d3.format(',')(r.quakes)} quakes scored`, `ETAS fitted on ${d3.format(',')(r.fit_quakes)} quakes`];
       if (!r.counted) lines.push('Not counted: under 200 quakes to fit ETAS');
       svg.append('rect').attr('x', 0).attr('y', yc - rowH / 2).attr('width', W).attr('height', rowH).attr('fill', 'transparent')
         .on('mousemove', e => tt.show(e, `${r.name}, ${r.region}`, lines)).on('mouseleave', () => tt.hide());
@@ -342,8 +552,7 @@ footer { color: var(--muted); font-size: 13px; display: grid; gap: 6px; border-t
     const [svg, W] = svgIn(el, T + regions.length * rowH + B);
     const L = Math.min(W * .4, widest(svg, regions, fs) + 14), R = 58, lo = -.4, hi = .6;
     const x = d3.scaleLinear([lo, hi], [L, W - R]), y = d3.scaleBand(regions, [T, T + regions.length * rowH]);
-    axis(svg.append('g').attr('transform', `translate(0,${T + regions.length * rowH})`)
-      .call(d3.axisBottom(x).ticks(Math.max(3, Math.floor((W - L - R) / 60))).tickFormat(v => sign(v, 1)).tickSize(-regions.length * rowH)));
+    bitsAxis(svg, x, T, regions.length * rowH, lo, hi, W, L, R);
     svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', T - 6).attr('y2', T + regions.length * rowH).attr('stroke', css('--mid')).attr('stroke-width', 1.5);
     svg.append('text').attr('x', x(0)).attr('y', T - 11).attr('text-anchor', 'middle').attr('fill', css('--muted')).attr('font-size', 11).text('ETAS fitted there');
     regions.forEach((g, i) => {
@@ -360,27 +569,29 @@ footer { color: var(--muted); font-size: 13px; display: grid; gap: 6px; border-t
       });
       svg.append('circle').attr('cx', x(cl(c))).attr('cy', yc).attr('r', 7.5).attr('fill', css('--accent'));
       svg.append('text').attr('x', W - R + 12).attr('y', yc).attr('dy', '.35em').attr('font-size', fs).attr('font-weight', 600)
-        .attr('fill', c > 0 ? css('--accent') : css('--muted')).text(sign(c));
+        .attr('fill', c > 0 ? css('--accent') : css('--muted')).text(X(c));
       svg.append('rect').attr('x', 0).attr('y', y(g)).attr('width', W).attr('height', rowH).attr('fill', 'transparent')
-        .on('mousemove', e => tt.show(e, g, rs.map(r => `${UN[r.method]}: ${sign(r.gain)} bits`))).on('mouseleave', () => tt.hide());
+        .on('mousemove', e => tt.show(e, g, rs.map(r => `${UN[r.method]}: ${X(r.gain)} ${bitsNote(r.gain)}`))).on('mouseleave', () => tt.hide());
     });
   }
 
   function drawBuilding(el, task) {
+    const RUNG = { 'Roof: count and exact cell': 'Told the count and the exact square', 'Knowing the exact cell': 'Told the exact square', "Knowing each day's count": "Told each day's count", 'Knowing where to ~10 km': 'Told where, to ~10 km' };
     const rs = DATA.building, tt = tip(el.closest('section')), rowH = 30, fs = 12;
+    const lab = r => RUNG[r.rung] || r.rung;
     const [svg, W] = svgIn(el, 6 + rs.length * rowH + 26);
-    const L = Math.min(W * .5, widest(svg, rs.map(r => r.rung), fs) + 12), R = 46;
+    const L = Math.min(W * .52, widest(svg, rs.map(lab), fs) + 12), R = 50;
     const x = d3.scaleLinear([0, d3.max(rs, r => Math.max(r['CB-02'], r['CB-03']))], [L, W - R]).nice();
     const y = d3.scaleBand(rs.map(r => r.rung), [6, 6 + rs.length * rowH]).padding(.3);
-    axis(svg.append('g').attr('transform', `translate(0,${6 + rs.length * rowH})`).call(d3.axisBottom(x).ticks(4).tickSize(-rs.length * rowH)));
+    axis(svg.append('g').attr('transform', `translate(0,${6 + rs.length * rowH})`).call(d3.axisBottom(x).tickValues([0, 1, 2, 4, 6].filter(v => v <= x.domain()[1])).tickFormat(v => '×' + Math.pow(2, v)).tickSize(-rs.length * rowH)));
     rs.forEach(r => {
       const v = r[task], yc = y(r.rung) + y.bandwidth() / 2, me = r.kind === 'craton';
       svg.append('text').attr('x', L - 10).attr('y', yc).attr('dy', '.35em').attr('text-anchor', 'end').attr('font-size', fs)
-        .attr('fill', me ? css('--ink') : css('--muted')).attr('font-weight', me ? 600 : 400).text(r.rung);
+        .attr('fill', me ? css('--ink') : css('--muted')).attr('font-weight', me ? 600 : 400).text(lab(r));
       svg.append('rect').attr('x', x(0)).attr('y', y(r.rung)).attr('height', y.bandwidth()).attr('width', Math.max(v > 0 ? 3 : 0, x(v) - x(0))).attr('rx', 4)
         .attr('fill', me ? css('--accent') : css('--faint')).attr('opacity', r.kind === 'oracle' ? .7 : 1)
-        .on('mousemove', e => tt.show(e, r.rung, [`${sign(v)} bits per quake above ETAS`, `${d3.format(',.1f')(Math.pow(2, v))}× ETAS's probability`])).on('mouseleave', () => tt.hide());
-      svg.append('text').attr('x', x(v) + 6).attr('y', yc).attr('dy', '.35em').attr('font-size', 11).attr('fill', me ? css('--accent') : css('--muted')).text(sign(v));
+        .on('mousemove', e => tt.show(e, lab(r), [`${X(v)} ETAS's probability`, `${sign(v)} bits per quake`])).on('mouseleave', () => tt.hide());
+      svg.append('text').attr('x', x(v) + 6).attr('y', yc).attr('dy', '.35em').attr('font-size', 11).attr('fill', me ? css('--accent') : css('--muted')).text(X(v));
     });
   }
 
@@ -391,7 +602,7 @@ footer { color: var(--muted); font-size: 13px; display: grid; gap: 6px; border-t
     const L = Math.min(W * .55, widest(svg, rows.map(r => r.name), fs) + 30), R = 58;
     const top = d3.max(rows, r => Math.pow(2, r.hi)), x = d3.scaleLinear([0, Math.max(1.6, top)], [L, W - R]);
     const y = d3.scaleBand(rows.map(r => r.id), [T, T + rows.length * rowH]).padding(.32);
-    axis(svg.append('g').attr('transform', `translate(0,${T + rows.length * rowH})`).call(d3.axisBottom(x).ticks(4).tickFormat(v => v + '×').tickSize(-rows.length * rowH)));
+    axis(svg.append('g').attr('transform', `translate(0,${T + rows.length * rowH})`).call(d3.axisBottom(x).ticks(4).tickFormat(v => '×' + v).tickSize(-rows.length * rowH)));
     svg.append('line').attr('x1', x(1)).attr('x2', x(1)).attr('y1', T).attr('y2', T + rows.length * rowH).attr('stroke', css('--mid')).attr('stroke-width', 1.5);
     rows.forEach(r => {
       const g = Math.pow(2, r.bits), me = r.id === 'field_seen', base = r.id === 'etas', yc = y(r.id) + y.bandwidth() / 2;
@@ -401,9 +612,9 @@ footer { color: var(--muted); font-size: 13px; display: grid; gap: 6px; border-t
         .attr('fill', me ? css('--accent') : base ? css('--mid') : css('--faint'));
       if (!base) svg.append('line').attr('x1', x(Math.pow(2, r.lo))).attr('x2', x(Math.pow(2, r.hi))).attr('y1', yc).attr('y2', yc).attr('stroke', me ? css('--ink') : css('--muted')).attr('stroke-width', 1.5);
       svg.append('text').attr('x', Math.max(x(g), x(Math.pow(2, r.hi))) + 6).attr('y', yc).attr('dy', '.35em').attr('font-size', 11.5).attr('font-weight', me ? 600 : 400)
-        .attr('fill', me ? css('--accent') : css('--muted')).text(g.toFixed(2) + '×');
+        .attr('fill', me ? css('--accent') : css('--muted')).text('×' + g.toFixed(2));
       svg.append('rect').attr('x', 0).attr('y', yc - rowH / 2).attr('width', W).attr('height', rowH).attr('fill', 'transparent')
-        .on('mousemove', e => tt.show(e, r.name, [`${sign(r.bits, 3)} bits per quake over our ETAS`, `${g.toFixed(2)}× the probability`, `95% interval: ${Math.pow(2, r.lo).toFixed(2)}× to ${Math.pow(2, r.hi).toFixed(2)}×`]))
+        .on('mousemove', e => tt.show(e, r.name, [`×${g.toFixed(2)} our ETAS's probability`, `${sign(r.bits, 3)} bits per quake`, `95% interval: ×${Math.pow(2, r.lo).toFixed(2)} to ×${Math.pow(2, r.hi).toFixed(2)}`]))
         .on('mouseleave', () => tt.hide());
     });
   }
@@ -414,32 +625,44 @@ footer { color: var(--muted); font-size: 13px; display: grid; gap: 6px; border-t
     const set = (id, s) => { document.getElementById(id).textContent = s; };
     const forecasts = DATA.vs_etas.filter(r => r.method === 'craton');
     set('tally', `${forecasts.filter(r => r.gain > 0).length} of ${forecasts.length}`);
-    set('t-zero', sign(g('CB-22', 'craton'))); set('t-zero-p', pct(Math.pow(2, g('CB-22', 'craton')) - 1)); set('t-zero-f', sign(g('CB-22', 'etas_incomplete')));
-    set('t-npp', sb('CB-29').craton.toFixed(3)); set('t-npp-f', sb('CB-29').floor.toFixed(3));
-    set('t-02', sign(g('CB-02', 'craton'))); set('t-02-p', pct(Math.pow(2, g('CB-02', 'craton')) - 1));
-    set('t-03', sign(g('CB-03', 'craton'))); set('t-03-p', pct(Math.pow(2, g('CB-03', 'craton')) - 1));
+    set('t-03', X(g('CB-03', 'craton'))); set('t-03-b', bitsNote(g('CB-03', 'craton')));
+    set('t-02', X(g('CB-02', 'craton'))); set('t-02-b', bitsNote(g('CB-02', 'craton')));
+    set('t-zero', X(g('CB-22', 'craton'))); set('t-zero-f', X(g('CB-22', 'etas_incomplete')));
+    set('t-npp', X(g('CB-29', 'craton'))); set('t-npp-b', bitsNote(g('CB-29', 'craton')));
     set('updated', DATA.updated.replace('T', ' ').replace('Z', ' UTC'));
     DATA.csep.windows.forEach(w => { document.getElementById('csep-h-' + w.key).innerHTML = `<b>${w.window[0].slice(0, 4)} to ${w.window[1].slice(0, 4)}</b> · ${w.quakes} quakes`; });
     const sd = d3.min(DATA.csep.windows, w => w.seeds);
     set('csep-foot', (sd >= 3 ? 'The Field: mean of 3 seeds. ' : 'The Field: seed 0 so far; seeds 1 and 2 are running. ') + 'First in both windows, and honest about how much: in 2012 to 2018 the Field and ETAS-HW sit inside each other’s intervals, a tie at the top; in 2007 to 2013 the Field’s interval still reaches below ETAS. The Field trained without California is level with ETAS at best there, and stays on the page.');
-    const tb = document.getElementById('tb'), f = v => Math.abs(v) >= 10 ? v.toFixed(2) : v.toFixed(3);
+    // losses, in plain words, for every test the scoreboard marks lost
+    const ul = document.getElementById('losses'); ul.replaceChildren();
+    const lost = DATA.scoreboard.filter(r => r.verdict === 'loss').map(r => r.id);
+    if (!lost.includes('CB-19') && g('CB-19', 'craton') < 0) lost.unshift('CB-19');
+    lost.forEach(id => { const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = (PLAIN[id] || [id])[0] + ': ';
+      li.appendChild(b); const lt = LOSSES[id]; li.appendChild(document.createTextNode(typeof lt === 'function' ? lt() : lt || (sb(id) ? sb(id).name : ''))); ul.appendChild(li); });
+    // the full table
+    const tb = document.getElementById('tb'), f = v => Math.abs(v) >= 10 ? v.toFixed(1) : Math.abs(v) >= 1 ? v.toFixed(2) : v.toFixed(3);
     tb.replaceChildren();
-    DATA.scoreboard.forEach(r => {
+    const READ = ['CB-01', 'CB-04', 'CB-06', 'CB-26', 'CB-31', 'CB-33', 'CB-34'];
+    const head = s => { const tr = document.createElement('tr'); const c = document.createElement('td'); c.colSpan = 4; c.className = 'grp'; c.textContent = s; tr.appendChild(c); tb.appendChild(tr); };
+    const rowsOrdered = [['Forecasting quakes', DATA.scoreboard.filter(r => !READ.includes(r.id))], ['Reading the Earth', DATA.scoreboard.filter(r => READ.includes(r.id))]];
+    rowsOrdered.forEach(([h, list]) => { head(h); list.forEach(r => {
+      const p = PLAIN[r.id] || [r.name, r.metric, r.metric];
       const tr = document.createElement('tr');
       const td = (cls) => { const c = document.createElement('td'); if (cls) c.className = cls; tr.appendChild(c); return c; };
-      const k = td(); k.textContent = r.id; k.style.whiteSpace = 'nowrap';
-      const w = td(); w.textContent = r.name; const m = document.createElement('div'); m.className = 'm'; m.textContent = r.metric + (r.lower_is_better ? ' · lower is better' : ''); w.appendChild(m);
-      td('n').textContent = f(r.craton) + ' ± ' + f(r.std);
-      td('n').textContent = f(r.floor);
-      td('wide').textContent = FLOOR[r.floor_method] || r.floor_method;
-      const p = document.createElement('span'); p.className = 'pill ' + r.verdict; p.textContent = r.verdict; td().appendChild(p);
+      const w = td(); const nb = document.createElement('b'); nb.textContent = p[0]; w.appendChild(nb);
+      const id = document.createElement('span'); id.className = 'id'; id.textContent = '  ' + r.id; w.appendChild(id);
+      const m = document.createElement('div'); m.className = 'm'; m.textContent = p[1]; w.appendChild(m);
+      const u = document.createElement('div'); u.className = 'm'; u.textContent = 'Measured as ' + p[2] + (r.lower_is_better ? ' · lower is better' : ' · higher is better'); w.appendChild(u);
+      const cv = td('n'); cv.textContent = f(r.craton); const sd2 = document.createElement('div'); sd2.className = 'm'; sd2.textContent = '± ' + f(r.std); cv.appendChild(sd2);
+      const fv = td('n'); fv.textContent = f(r.floor); const fn = document.createElement('div'); fn.className = 'm'; fn.textContent = FLOOR[r.floor_method] || r.floor_method; fv.appendChild(fn);
+      const pill = document.createElement('span'); pill.className = 'pill ' + r.verdict; pill.textContent = { win: 'ahead', loss: 'behind', tie: 'tie' }[r.verdict] || r.verdict; td().appendChild(pill);
       tb.appendChild(tr);
-    });
+    }); });
   }
 
   function draw() {
     if (!DATA) return;
-    [['ch-tests', drawTests], ['ch-c2', el => drawClimb(el, 'CB-02')], ['ch-c3', el => drawClimb(el, 'CB-03')], ['ch-seq', drawSeq], ['ch-unseen', drawUnseen],
+    [['ch-ruler', drawRuler], ['ch-tests', drawTests], ['ch-c2', el => drawClimb(el, 'CB-02')], ['ch-c3', el => drawClimb(el, 'CB-03')], ['ch-seq', drawSeq], ['ch-unseen', drawUnseen],
      ['ch-csep-long', el => drawCsep(el, 'long')], ['ch-csep-late', el => drawCsep(el, 'late')],
      ['ch-b2', el => drawBuilding(el, 'CB-02')], ['ch-b3', el => drawBuilding(el, 'CB-03')]].forEach(([id, fn]) => {
       const el = document.getElementById(id); el.replaceChildren(); fn(el);
@@ -447,7 +670,7 @@ footer { color: var(--muted); font-size: 13px; display: grid; gap: 6px; border-t
   }
 
   fetch('data.json').then(r => r.json()).then(d => { DATA = d; fill(); draw(); })
-    .catch(() => document.querySelectorAll('.chart').forEach(el => { el.innerHTML = '<p class="err">The scores did not load. They are also in SCOREBOARD.md on GitHub.</p>'; }));
+    .catch(() => document.querySelectorAll('.chart:not(.explain)').forEach(el => { el.innerHTML = '<p class="err">The scores did not load. They are also in SCOREBOARD.md on GitHub.</p>'; }));
   let raf, width = 0;
   new ResizeObserver(([e]) => {
     if (Math.round(e.contentRect.width) === width) return;
@@ -457,7 +680,8 @@ footer { color: var(--muted); font-size: 13px; display: grid; gap: 6px; border-t
   matchMedia('(prefers-color-scheme: light)').addEventListener('change', draw);
 })();
 </script>
+<script src="explain.js"></script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
-<script type="module" src="3d/map.js"></script>
+<script type="module" src="3d/nudge.js"></script>
 </body>
 </html>
