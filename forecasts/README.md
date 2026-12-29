@@ -11,16 +11,17 @@ gave the real quakes more probability than ETAS did.
 
 These are forecasts: probabilities over the next day. Never a prediction of a quake.
 
-**68 days locked · 63 graded · 6 M3+ quakes · Craton vs ETAS:
--1.74 bits in total, -0.291 bits per quake.**
+**69 days locked · 64 graded · 6 M3+ quakes · Craton vs ETAS:
+-1.68 bits in total, -0.279 bits per quake.**
 
 | Day (UTC) | Craton expects M3+ | ETAS expects | Came | Gain (bits) | Seal |
 |---|---|---|---|---|---|
+| 2026-12-30 | 0.05 | 0.10 | · | · | `fee135afd781` |
 | 2026-12-29 | 0.06 | 0.10 | · | · | `e5dc6403c28a` |
 | 2026-12-28 | 0.06 | 0.10 | · | · | `15ea336607a0` |
 | 2026-12-27 | 0.06 | 0.10 | · | · | `69104144222e` |
 | 2026-12-26 | 0.06 | 0.10 | · | · | `5962b52a8ee0` |
-| 2026-12-25 | 0.06 | 0.11 | · | · | `e762d6d9ab4e` |
+| 2026-12-25 | 0.06 | 0.11 | 0 | +0.07 | `e762d6d9ab4e` |
 | 2026-12-24 | 0.06 | 0.11 | 0 | +0.07 | `22662ee96f3a` |
 | 2026-12-23 | 0.06 | 0.11 | 0 | +0.07 | `70f6a720dbbf` |
 | 2026-12-22 | 0.06 | 0.10 | 0 | +0.06 | `b77837b7c9e1` |
